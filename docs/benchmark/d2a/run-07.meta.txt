@@ -1,0 +1,10 @@
+run_id=07
+arm=ks
+pair=4
+git_commit=de226295a34e9e7c3e2a90c9e4aa3af0185696a0
+controller_image_id=docker.io/library/kubestasis@sha256:aba6f3b346e25acd2a71c2a1693423319b49cbce35c0feba91d181d486a6f854
+started_at=2026-12-03T09:25:30Z
+duration=1140
+finished_at=2026-12-03T09:44:35Z
+loadgen_loadgen-steady-ks=loadgen stats: ok=13370 fail=669
+loadgen_loadgen-burst-ks=

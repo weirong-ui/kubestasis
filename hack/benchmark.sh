@@ -90,14 +90,16 @@ if [[ "$ARM" == "hpa" ]]; then
   wait_ready bench-hpa
   APP_LABEL=bench-hpa
 else
-  # App 的 availableReplicas 就绪才算 KS 臂可用（controller 已接管并建出 Deployment）
+  # App 的 Available condition 为 True 才算 KS 臂可用（controller 已接管并建出
+  # Deployment；status 里没有 availableReplicas 字段，就绪信息在 currentReplicas
+  # + conditions 里——冒烟轮抓到过这个字段名写错）
   for _ in $(seq 1 90); do
-    r=$(kubectl -n "$NS" get app bench-ks -o jsonpath='{.status.availableReplicas}' 2>/dev/null || echo 0)
-    [[ "$r" -ge 1 ]] && break
+    r=$(kubectl -n "$NS" get app bench-ks \
+      -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null || true)
+    [[ "$r" == "True" ]] && break
     sleep 2
   done
-  kubectl -n "$NS" get app bench-ks -o jsonpath='{.status.availableReplicas}' 2>/dev/null | grep -q '^[1-9]' \
-    || { echo "就绪超时：app/bench-ks availableReplicas" >&2; exit 1; }
+  [[ "$r" == "True" ]] || { echo "就绪超时：app/bench-ks Available" >&2; exit 1; }
   wait_ready bench-ks
   APP_LABEL=bench-ks
 fi

@@ -202,6 +202,15 @@ if README_DOC.exists():
         if "565b0fb" not in BENCH_DOC.read_text(encoding="utf-8"):
             errors.append("README.md 引用了 565b0fb，但压测报告的版本声明里没有这个哈希")
 
+# D2a 结果落地（2026-12-03）后，对外文档必须同步降级结论——
+# 起因就是 11-26 那类事故：结果变了、首页还挂着旧结论。有结果文件就必须有引用。
+D2A_DOC = ROOT / "docs/benchmark/d2a-results.md"
+if D2A_DOC.exists():
+    for doc in ("README.md", "docs/STATUS.md"):
+        p = ROOT / doc
+        if p.exists() and "d2a-results" not in p.read_text(encoding="utf-8"):
+            errors.append(f"{doc} 未同步 D2a 结果（应引用 docs/benchmark/d2a-results.md）")
+
 if errors:
     print("文档一致性检查失败：")
     for e in errors:

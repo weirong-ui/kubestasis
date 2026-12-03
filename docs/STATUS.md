@@ -1,7 +1,7 @@
 # KubeStasis 实现状态（真实账本）
 
 > 本文件是**唯一可信的能力清单**。README 的一切对外描述以此为准，每完成一项就把状态改掉。
-> 最后更新：2026-11-26（README 副本-分钟结论补 run5 版本限定，文档一致性门加版本声明守卫；§七「控制面高可用」已于 11-25 结项）
+> 最后更新：2026-12-03（D2a 重复实验执行完毕：H1 未站住、5 个配对差方向一致反向，主结论按协议 §7 降级改写；压测扩项结项）
 > 验收口径：代码能在干净集群上 `deploy → apply App → Available`，且有可复现的证据。
 > ⚠️ 项目原名 KubeSentry，2026-11-03 更名 KubeStasis；CRD group 于 2026-11-04 由 `apps.sentry.io` 改为 `kubestasis.io`（不再沿用第三方商标）。
 
@@ -12,7 +12,7 @@
 **分级自愈**（CrashLoop 版本发布 → L2 摘除 → 冷却期内复发自动升级 L3 回滚 → 恢复；金丝雀窗口内错误率超阈值 → 20 秒内自动回滚，见 [docs/demo/02-self-healing.md](demo/02-self-healing.md)）、
 **准入控制**（Mutating 默认值注入 + Validating 准入校验，自签证书方案不依赖 cert-manager，`make deploy-webhook` 一键起）。
 **P2 自愈链路已进入 CI e2e**（kind 集群里真跑 crash 镜像 → 自动回滚断言），自愈能力不再依赖人工实测。
-**伸缩对比**：同镜像、同资源、同流量时间线下与原生 HPA 的对照实验，见 [docs/benchmark/hpa-vs-kubestasis.md](benchmark/hpa-vs-kubestasis.md)（原始采样 CSV 入库，可复算）。
+**伸缩对比**：v1 单次对照见 [hpa-vs-kubestasis.md](benchmark/hpa-vs-kubestasis.md)（−12.5%，采于 `565b0fb`，已被降级）；D2a 重复实验（10 轮串行 ABBA + 1 备用，判定线先于数据）见 [d2a-results.md](benchmark/d2a-results.md)：**H1 未站住，5/5 个配对差为正**（KS 副本-分钟高 5.0），机理是 60s 稳定窗口加渐进缩容把缩容往后拖；被确证的只有误缩容修复（5 个 KS 轮 0 次）。
 **11-04 晚补的四件"可交付性"短板**：托管 Deployment 的就绪/存活探针（省略时默认注入 TCP 就绪探针，`Available` 不再是"进程起来了"的乐观信号）、缩容稳定窗口（压测 run5 抓到的误缩容缺口闭合）、Helm Chart（`helm upgrade --install` 全链路真集群验证）、伸缩决策指标导出（`kubestasis_scaling_decisions_total` 等 4 个指标，"为什么没扩"变成一条 PromQL）。
 
 ## 二、体检与验证结果（2026-11-02 实测，11-04 深夜更新）
@@ -63,7 +63,7 @@
 | 单元测试 | ✅ 149 用例 | scaler 66 + controller 16 + healer 25 + webhook 24 + miniinformer 15 + metrics 3（用 `--- PASS` 行数按包实测，和 §二 同一口径） |
 | envtest 集成测试 | ✅ 4 条链路 | `test/envtest/`：进程内起真实 etcd + apiserver，验 watch → enqueue → Reconcile → status 回写 的闭环——创建（Deployment/Service/ownerRef/finalizer/DesiredReplicas）、就绪回写（代写 Deployment.status → App Available=True）、删除放闸、副本漂移拉回。CI 有独立 `envtest` job；本地无二进制时自动 Skip（`KUBESTASIS_REQUIRE_ENVTEST=1` 强制失败） |
 | Grafana 面板 | ✅ 已实现 | `deploy/monitoring/grafana/`：4 行 16 格（概览 → 决策 → 信号与窗口 → 控制器健康/运行时），变量按 App 命名空间/App 过滤；`kustomization.yaml` 打成带 `grafana_dashboard: "1"` 的 ConfigMap 供 sidecar 自动发现。**真集群验证**：kind + 真 Prometheus 抓控制器 metrics，跑出一次完整的 2→1（稳定窗口挡了 5 轮 stabilizing）→2；截图 [docs/assets/grafana-dashboard.png](assets/grafana-dashboard.png)，读图指南见 [deploy/monitoring/README.md](../deploy/monitoring/README.md) |
-| 压测与 HPA 对比表 | ✅ 已完成 | 2026-11-04：同镜像/同资源/同流量下 vs 原生 HPA（CPU 50%）的对照实验，5 秒粒度采样入库 `docs/benchmark/data.csv`，报告见 [docs/benchmark/hpa-vs-kubestasis.md](benchmark/hpa-vs-kubestasis.md)。结论有限定条件，报告里写清了口径与失效风险 |
+| 压测与 HPA 对比表 | ✅ 已完成（含重复实验） | v1（2026-11-04）：单次对照入库 `data.csv`，报告 [hpa-vs-kubestasis.md](benchmark/hpa-vs-kubestasis.md)。D2a（2026-12-03）：10 轮串行 ABBA + 1 备用轮入库 `docs/benchmark/d2a/`（每轮长表 CSV + meta 含 controller digest/commit），判废机器判（1 轮废：基线污染，规则 #4），结果 [d2a-results.md](benchmark/d2a-results.md)——H1 未站住、5/5 配对差为正，主结论降级改写 |
 
 ## 四、11.02 夜这一轮改了什么（P0 收尾）
 
@@ -129,7 +129,7 @@
 | ~~envtest 级别的控制循环回归~~ | **已解决**（11-04 深夜，`52b3c70`，见 §三）。残余：envtest 没覆盖 webhook 联动与 status 子资源的并发写竞争 | —— |
 | **升级/迁移路径**（CRD 版本演进、v1alpha1 → v1beta1） | 还没有真实用户，谈 conversion webhook 为时过早 | 定义 v1beta1 + conversion webhook + 存储版本迁移演练 |
 | **安全加固的完整闭环**（NetworkPolicy、seccomp、RBAC 最小化审计） | 已有非 root、只读根文件系统、镜像签名校验；但没有逐条做 CIS Benchmark 对照 | 用 kube-bench / Kubescape 扫一遍，按报告逐项修 |
-| **压测结论的普适性** | 见 [压测报告](benchmark/hpa-vs-kubestasis.md) 的"口径限定"一节：单节点、单应用、CPU 忙等模拟，且**方差未补齐**（HPA 侧三轮准重复 σ≈8s，见 [variance-precheck.md](benchmark/variance-precheck.md)），结论只在同口径下成立 | 先做串行 + 多轮重复 + G0/G2 对照（压测扩项）；再谈多节点、多应用混部、真实业务流量回放 |
+| ~~压测结论的普适性~~ | **已解决一半（12-03）**：重复实验已跑（D2a，串行 10+1 轮，每臂 σ ≤ 0.9 副本-分钟，v1 的跨轮噪声被压掉），但结论**反转**——H1 未站住，见 [d2a-results.md](benchmark/d2a-results.md)。剩余边界不变：单节点、单应用、CPU 忙等模拟，多节点/混部/真实流量回放仍未做 | 再谈多节点、多应用混部、真实业务流量回放 |
 | **缩容稳定窗口的默认值没经过大样本校准** | 窗口机制已实现（`scaleDownStabilizationSeconds` 默认 60s + `belowTargetSince`），但 60s 这个数只在单节点单应用口径下验证过——它挡住了 run5 那种"突发起点"误缩容。若现在重跑，回到 1 副本会比报告里的 65s 再慢约一个窗口（约 60s，稳定窗口的代价） | 真实流量回放下对比 0/60/300s 三档；如果长期看不出差异，把默认改回 0 并在文档里写明取舍 |
 
 
@@ -140,7 +140,7 @@
 2. ~~Helm Chart~~ / ~~决策指标导出~~ / ~~就绪探针~~ / ~~缩容稳定窗口~~：**11-04 晚完成**
 3. ~~envtest 集成测试~~ / ~~Grafana 面板~~：**11-04 深夜完成**
 4. 剩下的硬骨头：
-   - **压测扩项**（串行 + 多轮重复 + G0/G2 对照，让核心结论可分辨于噪声——动机与预核算见 [variance-precheck.md](benchmark/variance-precheck.md)）
+   - ~~压测扩项~~：**12-03 完成**（D2a 10+1 轮，结果 [d2a-results.md](benchmark/d2a-results.md)；G3 未触发立项条件：误缩容 0 次；KEDA（D2b）按协议 §9 不立项——H1 未站住则无对照对象）
 5. 可选增强（不承诺）：Kyverno 策略进 CI kind 集群实测、CRD v1beta1 + conversion
 
 ## 九、每日勾选
@@ -167,6 +167,7 @@
 | 2026-11-24 | lab 归档补全信号弃权守卫的时点说明 | `86ee56f` 的 `anySignal` 守卫修掉了「全信号弃权一路缩到 min」，而 [docs/lab/README.md](lab/README.md) 的「指标全弃权（单元）」「5（集群）」两行与 `hack/lab/README.md` 表格两处描述记录的是修复前（控制器 `kubestasis:p9`）的行为。两份 README 补时点注记：当前为 `ActionNone` / `no_metrics_data`，回归门是 `TestDecide_AllSignalsAbstain_HoldsReplicas` 与 `TestDecide_PartialAbstain_StillScales`，重跑 `TestLabAbstain` 二十四轮恒为 5；历史观测数据一字未改，`exp5.sh` 脚本本身保留原样。 |
 | 2026-11-25 | 双副本选主与接管实测通过 | chart 在 `replicaCount>1` 时自动生成 PDB（`minAvailable: 1`）并在未设 `affinity` 时注入软反亲和（`preferred`，单节点集群仍可调度）；CI chart job 与 `make helm-lint` 加渲染断言（单副本不得多出 PDB、双副本必须有、`podDisruptionBudget.enabled=false` 必须生效）。新增 `hack/ha-verify.sh` 与 [ha-verification.md](ha-verification.md)：判定线先写死再采集。`docs/lab/ha-20261125-145018`：3 任 leader 各拿一次 lease，击杀 leader 两次接管 18s/17s（判定线 45s），ScaleUp 决策 4 次与期望一致、副本峰值 2、无任何采样区间两个 Pod 决策计数同时增长；失败的 `ha-20261125-144234` 保留，它暴露的是 H1 判定式与 H2 自相矛盾。残余见 §七 |
 | 2026-11-26 | 首页副本-分钟结论补版本限定 | 报告开头早已写明 run5 采于 `565b0fb`（缩容稳定窗口 `1301365` 落地前），README 首屏与证据表却把 −12.5% 当现版本能力挂着。三处补版本限定（首屏、证据表、"实测 vs 原生 HPA"表格上方），`doc_consistency.py` 新增第 5 类检查：README 出现 12.5% 就必须带 `565b0fb`，报告里也必须有同一哈希；D2a 协议与重测数据一字未动 |
+| 2026-12-03 | D2a 重复实验执行完毕 | 前置三件套（单臂 benchmark.sh、d2a_analyze.py、适配层验收 `045027c`）入库并推送后开跑：10 轮串行 ABBA + 1 备用轮，controller 为当前 main `de22629`（镜像 sha256 `aba6f3b3…`，`kubestasis-d2a` 单副本，window=5m / heal-cooldown=3m 照抄 run5）。**结果：H1 未站住，k=0/5，5 个配对差全部为正**（KS 副本-分钟均值高 5.0）；被确证的只有误缩容修复（5 个 KS 轮 0 次）。两次执行事故都在 run-04：采集进程被宿主挂起 712s 截断（留证 d2a/incidents/）、重跑后基线污染被规则 #4 判废，补备用 run-11。主报告一句话结论按协议 §7 第二种结局整段改写；README 首屏、证据表、实测表同步；KEDA（D2b）按 §9 不立项，G3 未触发（误缩容 0 < 2） |
 
 ### 11.03 晚新踩的坑（已修，写进记忆）
 
@@ -185,4 +186,5 @@
 ### 11.04 晚 Helm 验证踩的坑
 
 1. **kustomize 与 Helm 双装 = 两套 MutatingWebhook 同时生效**：Helm 装到新命名空间后把旧 kustomize manager 缩到 0，但旧 webhook 配置（failurePolicy=Fail）还挂在集群里、service 已无后端 → **所有 App 写入（包括摘 finalizer 的 Update）全部被拒**，App 卡 Terminating、reconcile 只报 connection refused。表象是"新控制器挂了"，实际是死掉的那套在拦人。迁移必须先 `make undeploy` 拆干净旧 webhook 配置，再 `helm install`；已写进 charts/kubestasis/README.md 的"迁移注意"
-2. **CRD 在 Helm `crds/` 目录只在首次 install 创建，升级不更新 schema**：本地验证时新版字段（readiness 等）被 apiserver 静默剪掉（pruning），且 kubectl apply 不报错——`last-applied-configuration` 注解里还留着字段，极具迷惑性。升级 chart 后必须手动 `kubectl apply -f charts/kubestasis/crds/`，NOTES.txt 里已提示
+2. **CRD 在 Helm `crds/` 目录只在首次 install 创建，升级不更新 schema**：本地验证时新版字段（readiness 等）被 apiserver 静默剪掉（pruning），且 kubectl apply 不报错——`last-applied-configuration` 注解里还留着字段，极具迷惑性。升级 chart 后必须手动 `kubectl apply -f charts/kubestasis/crds/`，NOTES.txt 里已提示 重复实验执行完毕 | 前置三件套（单臂 benchmark.sh、d2a_analyze.py、适配层验收 `045027c`）入库并推送后开跑：10 轮串行 ABBA + 1 备用轮，controller 为当前 main `de22629`（镜像 `sha256:aba6f3b3…`，`kubestasis-d2a` 单副本、window=5m/heal-cooldown=3m 照抄 run5）。**结果：H1 未站住，k=0/5，5 个配对差全部为正（KS 副本-分钟均值高 5.0）**；被确证的只有误缩容修复（5 个 KS 轮 0 次）。两次执行事故都在 run-04：采集进程被宿主挂起 712s 截断（留证 `d2a/incidents/`）、重跑后基线污染被规则 #4 判废，补备用 run-11。主报告一句话结论按 §7 第二种结局整段改写；README 首屏、证据表、实测表同步；KEDA（D2b）按 §9 不立项，G3 未触发（误缩容 0 < 2） |EOF
+echo appended && python hack/doc_consistency.py
