@@ -1,0 +1,117 @@
+# D2a 专用 controller：单副本，跨轮存活（不在 bench 命名空间里，清场不影响它）
+#
+# 行为版本：含 scaleDownStabilizationSeconds（默认 60s）与 86ee56f 修复的当前 main，
+# 镜像本地构建为 kubestasis:d2a，image id 由 hack/benchmark.sh 逐轮写进 run-*.meta.txt，
+# 与 d2a-protocol.md §1「每轮记录 controller 镜像 digest + git commit」对应。
+#
+# 启动参数照抄 run5 的 kubestasis-hv 实例（jsonpath 实录）：
+#   --prometheus-window=5m --heal-cooldown=3m --leader-elect
+# 唯一差异是不带 --enable-webhook：D2a 的 App 由 arm-ks.yaml 写全字段，
+# 不依赖 mutating 默认值；webhook 挂了反而会挡 App apply（HA 实验踩过
+# failurePolicy=Fail 指向空服务的坑）。
+#
+# RBAC 与 chart 模板逐条一致（含 pods/eviction），但独立成 d2a-manager，
+# 不与 kubestasis-hv 时代装进集群的 ks-kubestasis-manager 共享。
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubestasis-d2a
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: d2a-controller
+  namespace: kubestasis-d2a
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: d2a-manager
+rules:
+  - apiGroups: [""]
+    resources: ["events", "pods", "services"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/status"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods/eviction"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["kubestasis.io"]
+    resources: ["apps"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["kubestasis.io"]
+    resources: ["apps/finalizers"]
+    verbs: ["update"]
+  - apiGroups: ["kubestasis.io"]
+    resources: ["apps/status"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: d2a-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: d2a-manager
+subjects:
+  - kind: ServiceAccount
+    name: d2a-controller
+    namespace: kubestasis-d2a
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: d2a-controller
+  namespace: kubestasis-d2a
+  labels:
+    app: d2a-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: d2a-controller
+  template:
+    metadata:
+      labels:
+        app: d2a-controller
+    spec:
+      serviceAccountName: d2a-controller
+      containers:
+        - name: manager
+          image: kubestasis:d2a
+          imagePullPolicy: IfNotPresent
+          command: ["/kubestasis"]
+          args:
+            - --health-probe-bind-address=:8081
+            - --metrics-bind-address=:8080
+            - --leader-elect
+            - --prometheus-url=http://prometheus.bench.svc:9090
+            - --prometheus-window=5m
+            - --heal-cooldown=3m
+          ports:
+            - name: metrics
+              containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi

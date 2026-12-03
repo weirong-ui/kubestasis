@@ -1,0 +1,91 @@
+# D2a 单臂压测环境：KubeStasis 臂（QPS 16/Pod，默认迟滞/冷却/渐进缩容/缩容稳定窗口）
+#
+# 与主报告 §1 逐字段对齐：镜像、忙等参数、资源声明、副本上下限、QPS 目标推导
+# （250m × 50% ÷ 8ms ≈ 15.6 → 16）。策略字段全部走 CRD 默认值，不为压测调参。
+# 注意本臂行为版本含 scaleDownStabilizationSeconds（默认 60s，1301365 起生效），
+# 这正是 D2a 与 run5 的行为差异所在，由 controller.yaml 的镜像版本承载。
+apiVersion: kubestasis.io/v1alpha1
+kind: App
+metadata:
+  name: bench-ks
+  namespace: bench
+spec:
+  image: kubestasis-demoapp:v1-bench
+  replicas: 1
+  port: 8080
+  # 与 HPA 组逐字段对齐，保证单 Pod 吞吐上限一致（500m / 8ms ≈ 62 QPS）
+  resources:
+    requests:
+      cpu: 250m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 128Mi
+  # 与 HPA 组同样的每请求忙等，保证两侧单 Pod 吞吐上限都约 62 QPS
+  env:
+    - name: CPU_SPIN_MS
+      value: "8"
+  scaling:
+    minReplicas: 1
+    maxReplicas: 5
+    metrics:
+      - type: QPS
+        # 与 HPA 的 50% 利用率等余量：250m request × 50% ÷ 8ms ≈ 15.6 QPS/Pod，取 16
+        target: "16"
+---
+# 流量发生器：与 HPA 臂同一镜像、同一稳态/突发参数
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen-steady-ks
+  namespace: bench
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loadgen-steady-ks
+  template:
+    metadata:
+      labels:
+        app: loadgen-steady-ks
+    spec:
+      containers:
+        - name: loadgen
+          image: kubestasis-demoapp:v1-bench
+          args:
+            - -loadgen
+            - http://bench-ks.bench.svc:8080
+            - -qps
+            - "12"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen-burst-ks
+  namespace: bench
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: loadgen-burst-ks
+  template:
+    metadata:
+      labels:
+        app: loadgen-burst-ks
+    spec:
+      containers:
+        - name: loadgen
+          image: kubestasis-demoapp:v1-bench
+          args:
+            - -loadgen
+            - http://bench-ks.bench.svc:8080
+            - -qps
+            - "150"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 32Mi

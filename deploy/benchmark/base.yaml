@@ -1,0 +1,118 @@
+# D2a 单臂压测环境：共享部分（命名空间 + Prometheus）
+#
+# 从原 benchmark.yaml 拆出（原双组同跑清单已被 base/arm-*/controller 取代，
+# 拆分来自 d2a-protocol.md §1「串行运行：每轮只部署一臂」）。
+# Prometheus 对两臂都在：HPA 轮里它只占极小的抓取开销，保持每轮环境一致。
+#
+# 配置沿 run5 原样：15s 间隔 + 10s 超时（timeout <= interval，run3 教训）、
+# 按 Pod 抓取（静态 Service 会让 counter 非单调，run2 前的教训）。
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bench
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: bench
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus
+  namespace: bench
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "endpoints", "services"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus
+  namespace: bench
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: bench
+roleRef:
+  kind: Role
+  name: prometheus
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: bench
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      # 饱和 Pod 上 /metrics 会变慢（CPU 被业务抢走）。timeout 必须 <= interval
+      # （run3 教训：timeout 20s > interval 5s 会让 Prometheus 拒绝启动、CrashLoop，
+      # KS 的 QPS 信号全程为 0）。15s 间隔 + 10s 超时，rate[1m] 仍有 4 个采样点。
+      scrape_timeout: 10s
+    scrape_configs:
+      # 按 Pod 抓取（静态 Service 会被随机路由到不同后端，counter 非单调）
+      - job_name: benchapp
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [bench]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_container_port_name]
+            regex: http
+            action: keep
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: bench
+  labels:
+    app.kubernetes.io/name: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prometheus
+    spec:
+      serviceAccountName: prometheus
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.54.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.retention.time=2h
+            - --web.enable-lifecycle
+          ports:
+            - name: web
+              containerPort: 9090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: bench
+spec:
+  selector:
+    app.kubernetes.io/name: prometheus
+  ports:
+    - name: web
+      port: 9090
+      targetPort: 9090
