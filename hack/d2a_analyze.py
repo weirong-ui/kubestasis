@@ -15,6 +15,12 @@
     与 run-NN.meta.txt（arm/pair/git_commit/controller_image_id/loadgen 失败数），
     输出：每轮指标、§6 六条判废结论、配对差 d_i、§4 符号检验与描述统计。
 
+  失败请求描述模式（协议 §5.1 登记的轮末 failures，只描述不检验）：
+      python hack/d2a_analyze.py --failures docs/benchmark/d2a
+    输出每轮稳态失败数、副本变更/缩容次数/尾态副本、分臂描述统计与 KS 分档。
+    不做检验、不进 §3 配对符号检验、不升格为主结论（§5.4）；meta 里没有失败
+    时间戳与错误类型，机理留空，不猜。
+
 判定线不在本文件里：§4 的判定写在协议里，本脚本只报告 k/5 与对应措辞，
 不新增检验、不做变量转换、不做剔除（§5.4）。删轮的权力只属于判废规则。
 """
@@ -408,14 +414,95 @@ def run_aggregate(runs_dir):
     print()
 
 
+def run_failures(runs_dir):
+    """协议 §5.1 登记的轮末 failures，只做描述统计。
+
+    判废沿用 invalidations，不另写一套规则；INVALID 轮单列但不进汇总。
+    这里没有失败时间戳和错误类型，Pod 终止时间对不上，所以只报数与方向，
+    不给机理。想查机理得补采集，那是另一轮实验的事。
+    """
+    runs_dir = Path(runs_dir)
+    runs = []
+    for csv_path in sorted(runs_dir.glob("run-*.csv")):
+        meta_path = csv_path.with_suffix(".meta.txt")
+        rows = load_long(csv_path)
+        if not rows:
+            continue
+        meta = load_meta(meta_path) if meta_path.exists() else {}
+        fails = 0
+        for key, val in meta.items():
+            if key.startswith("loadgen_loadgen-") and "fail=" in val:
+                fails += int(val.split("fail=", 1)[1].split()[0])
+        reps = [r["replicas"] for r in rows]
+        runs.append({
+            "name": csv_path.stem,
+            "arm": meta.get("arm", rows[0]["arm"]),
+            "pair": meta.get("pair", "?"),
+            "valid": not invalidations(rows),
+            "fail": fails,
+            "changes": sum(1 for a, b in zip(reps, reps[1:]) if a != b),
+            "downs": sum(1 for a, b in zip(reps, reps[1:]) if b < a),
+            "tail": reps[-1],
+            "peak": max(reps),
+        })
+
+    if not runs:
+        sys.exit(f"{runs_dir} 里没有 run-*.csv")
+
+    def median(vals):
+        s = sorted(vals)
+        n = len(s)
+        return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+
+    def desc(vals):
+        return (f"均值 {sum(vals) / len(vals):.1f} / 中位 {median(vals):g} "
+                f"/ 极差 {min(vals)}–{max(vals)}")
+
+    print("## 每轮（判定沿用 §6 机器判废，INVALID 轮不进汇总）\n")
+    print("| run | 臂 | 配对 | 判定 | 稳态失败数 | 副本变更 | 缩容次数 | 尾态副本 | 峰值 |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for r in runs:
+        print(f"| {r['name']} | {r['arm']} | {r['pair']} | "
+              f"{'VALID' if r['valid'] else 'INVALID'} | {r['fail']} | {r['changes']} | "
+              f"{r['downs']} | {r['tail']} | {r['peak']} |")
+
+    by_arm = {}
+    for r in runs:
+        if r["valid"]:
+            by_arm.setdefault(r["arm"], []).append(r)
+    print("\n## 分臂汇总（仅 VALID）\n")
+    print("| 臂 | n | 失败数 | 副本变更 | 缩容次数 | 尾态副本 |")
+    print("|---|---|---|---|---|---|")
+    for arm in ("hpa", "ks"):
+        g = by_arm.get(arm, [])
+        if not g:
+            continue
+        print(f"| {arm} | {len(g)} | {desc([r['fail'] for r in g])} | "
+              f"{desc([r['changes'] for r in g])} | "
+              f"{desc([r['downs'] for r in g])} | "
+              f"{desc([r['tail'] for r in g])} |")
+
+    h = [r["fail"] for r in by_arm.get("hpa", [])]
+    k = [r["fail"] for r in by_arm.get("ks", [])]
+    if h and k:
+        print(f"\nKS 均值 / HPA 均值 = {(sum(k) / len(k)) / (sum(h) / len(h)):.1f}；"
+              f"中位比 = {median(k) / median(h):.0f}")
+
+    print("\nKS 侧按失败数排序（看分档）：")
+    for r in sorted(by_arm.get("ks", []), key=lambda x: x["fail"]):
+        print(f"  {r['name']}: {r['fail']} 次失败，{r['changes']} 次变更 / {r['downs']} 次缩容")
+
+
 def main():
     args = sys.argv[1:]
     if len(args) == 2 and args[0] == "--wide":
         run_wide(args[1])
     elif len(args) == 2 and args[0] == "--runs":
         run_aggregate(args[1])
+    elif len(args) == 2 and args[0] == "--failures":
+        run_failures(args[1])
     else:
-        sys.exit("用法: python hack/d2a_analyze.py --wide data.csv | --runs docs/benchmark/d2a")
+        sys.exit("用法: python hack/d2a_analyze.py --wide data.csv | --runs DIR | --failures DIR")
 
 
 if __name__ == "__main__":
