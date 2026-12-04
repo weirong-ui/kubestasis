@@ -76,9 +76,8 @@ Pod 终止事件时差。`Killing` 与 `SuccessfulDelete` 可能描述同一个 
 ## 4. 启用方式
 
 ```bash
-# 1. 构建带事件输出的负载镜像（主 Dockerfile 只编 controller，编不出 demoapp）
-docker build -f hack/benchmark/demoapp.Dockerfile -t kubestasis-demoapp:v2-telemetry .
-kind load docker-image kubestasis-demoapp:v2-telemetry
+# 1. 构建带事件输出的负载镜像（离线路径，脚本会交叉编译静态二进制）
+bash hack/benchmark/build-telemetry-image.sh
 
 # 2. 跑一轮（不带 --telemetry 时行为与 D2a 的 11 轮完全一致）
 bash hack/benchmark.sh --arm ks --run-id 01 --pair 1 \
@@ -93,6 +92,14 @@ python hack/d2a_failalign.py --selftest          # 合成数据自测，CI docs 
 换镜像不改仓库里的 `arm-*.yaml`：脚本把清单 `sed` 到临时目录再 apply，
 D2a 的清单保持 `726580b` 时的原样。逐条事件默认开启，Pod 环境变量
 `LOADGEN_FAIL_EVENTS=0` 可关。
+
+构建走离线路径是 2026-12-04 实测改的：原先的多阶段 Dockerfile 要拉
+`golang:1.22` 和 `gcr.io/distroless`，本机 gcr.io 无 HTTPS 代理直接超时，
+`# syntax` 行去加速节点拉 BuildKit frontend 拿 403。现在
+`build-telemetry-image.sh` 本地交叉编译静态二进制，`demoapp.Dockerfile`
+以已有的 `kubestasis-demoapp:v1-bench` 为底座只换 `/demoapp`，
+启动参数、非 root 用户、CA 证书都继承，零网络依赖。docker-desktop 这类
+直接用本地镜像的集群不用再 `kind load`。
 
 ## 5. 边界（写死，避免下次自己骗自己）
 

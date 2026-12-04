@@ -1,25 +1,13 @@
-# syntax=docker/dockerfile:1
 # demoapp 专用镜像（压测里的被压服务 + 负载发生器）。
 #
-# 主 Dockerfile 只编 controller（./cmd -> /kubestasis），编不出 demoapp；
-# 历史上 v1-bench 是手工构建的，没有可复现的构建文件。2026-12-04 补上这份，
-# 让 v2-telemetry 镜像的"逐条失败事件"能力有据可查：
-#   docker build -f hack/benchmark/demoapp.Dockerfile -t kubestasis-demoapp:v2-telemetry .
-#   kind load docker-image kubestasis-demoapp:v2-telemetry
+# 由 hack/benchmark/build-telemetry-image.sh 调用：脚本先交叉编译出静态
+# demoapp 二进制放进构建上下文，本文件只把它换进 v1-bench 底座。
+# 以本地已有的 kubestasis-demoapp:v1-bench 为 FROM，零网络依赖；启动参数、
+# 非 root 用户、CA 证书全部继承，行为口径与 D2a 一致。
 #
-# demoapp 只用标准库；仍拷 go.mod/go.sum 是为了版本口径与主仓库一致。
+# 2026-12-04：原先的多阶段版（golang:1.22 + gcr.io/distroless）在本机拉不到
+# 基础镜像（gcr.io 无代理、docker/dockerfile frontend 被加速节点 403），换成
+# 这条离线路径。服务端 handler 一行没改，只换了 -loadgen 分支。
 
-FROM golang:1.22 AS builder
-ARG TARGETOS=linux
-ARG TARGETARCH=amd64
-WORKDIR /workspace
-COPY go.mod go.sum ./
-RUN go mod download
-COPY cmd/demoapp/ cmd/demoapp/
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -trimpath -ldflags="-s -w" -o /demoapp ./cmd/demoapp
-
-FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=builder /demoapp /demoapp
-USER 65532:65532
-ENTRYPOINT ["/demoapp"]
+FROM kubestasis-demoapp:v1-bench
+COPY --chmod=755 demoapp /demoapp
