@@ -1,7 +1,7 @@
 # KubeStasis 实现状态（真实账本）
 
 > 本文件是**唯一可信的能力清单**。README 的一切对外描述以此为准，每完成一项就把状态改掉。
-> 最后更新：2026-12-03（D2a 重复实验执行完毕：H1 未站住、5 个配对差方向一致反向，主结论按协议 §7 降级改写；压测扩项结项）
+> 最后更新：2026-12-04（D2a 收尾后补上失败请求遥测采集链：逐条失败事件 + 错误类型 + Pod 终止对齐，能力已就绪、尚无真实数据；判定线与 11 轮数据一字未动）
 > 验收口径：代码能在干净集群上 `deploy → apply App → Available`，且有可复现的证据。
 > ⚠️ 项目原名 KubeSentry，2026-11-03 更名 KubeStasis；CRD group 于 2026-11-04 由 `apps.sentry.io` 改为 `kubestasis.io`（不再沿用第三方商标）。
 
@@ -169,6 +169,7 @@
 | 2026-11-26 | 首页副本-分钟结论补版本限定 | 报告开头早已写明 run5 采于 `565b0fb`（缩容稳定窗口 `1301365` 落地前），README 首屏与证据表却把 −12.5% 当现版本能力挂着。三处补版本限定（首屏、证据表、"实测 vs 原生 HPA"表格上方），`doc_consistency.py` 新增第 5 类检查：README 出现 12.5% 就必须带 `565b0fb`，报告里也必须有同一哈希；D2a 协议与重测数据一字未动 |
 | 2026-12-03 | D2a 重复实验执行完毕 | 前置三件套（单臂 benchmark.sh、d2a_analyze.py、适配层验收 `045027c`）入库并推送后开跑：10 轮串行 ABBA + 1 备用轮，controller 为当前 main `de22629`（镜像 sha256 `aba6f3b3…`，`kubestasis-d2a` 单副本，window=5m / heal-cooldown=3m 照抄 run5）。**结果：H1 未站住，k=0/5，5 个配对差全部为正**（KS 副本-分钟均值高 5.0）；被确证的只有误缩容修复（5 个 KS 轮 0 次）。两次执行事故都在 run-04：采集进程被宿主挂起 712s 截断（留证 d2a/incidents/）、重跑后基线污染被规则 #4 判废，补备用 run-11。主报告一句话结论按协议 §7 第二种结局整段改写；README 首屏、证据表、实测表同步；KEDA（D2b）按 §9 不立项，G3 未触发（误缩容 0 < 2） |
 | 2026-12-03 | 外部评审后的两处零成本收口 | 主报告 §2 表格去掉 v1 旧数字加粗、§2.1 小标题改中性、顶部结论补"k = 0/5 且 5 个配对差方向一致地与 H1 相反，别读成两边一样"、§4 新增第 8 条"百分比是窗口长度的函数"；README v1 小表去加粗并标为历史机制演示，数字一个没动。失败请求按协议 §5.1 登记项做描述性整理：`d2a_analyze.py` 加 `--failures` 模式（判废沿用 `invalidations`），[d2a-results.md §5](benchmark/d2a-results.md) 新增每轮表与分臂汇总：HPA 五轮失败数 7/9/10/41/15（均值 16.4）、KS 五轮 120/704/112/669/120（均值 345.0），KS 多带 2–3 个尾态副本没换到可靠性；KS 内部 120 与 669/704 两档的副本变更次数相同，机理待定，`meta` 里没有失败时间戳与错误类型。只描述、不做检验、不升格为主结论（协议 §5.4）。`doc_consistency.py`、适配层验收、lab 守卫本地均通过 |
+| 2026-12-04 | 失败请求遥测采集链落地（评审 §5 的前置，能力已就绪、尚无真实数据） | `cmd/demoapp/main.go` 的 `-loadgen` 新增逐条 `LOADGEN_FAIL` JSON 事件（RFC3339Nano UTC 时间戳 + 八类互斥错误分类 + HTTP 状态码），并发写 stdout、旧 `loadgen stats` 行原样保留，新增 `cmd/demoapp/main_test.go` 表驱动单测覆盖全部 8 类；`hack/benchmark.sh` 加 `--telemetry` / `--demoapp-image`，轮末把失败事件与 Pod events 落盘并在 meta 登记，**默认路径与 D2a 的 11 轮完全一致**；新增 `hack/d2a_failalign.py`（三路时间对齐到 `started_at`，`--selftest` 合成数据自测挂进 CI docs 门）与 `hack/benchmark/demoapp.Dockerfile`（`v2-telemetry` 可复现构建）。契约见 [failure-telemetry.md](benchmark/failure-telemetry.md)。D2a 的 11 轮不回填、判定线与实验数字一字未动；真实数据要等下一份协议（稳定窗口扫描）先写判定线再跑 |
 
 ### 11.03 晚新踩的坑（已修，写进记忆）
 

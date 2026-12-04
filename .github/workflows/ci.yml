@@ -38,6 +38,10 @@ jobs:
         # hack/lab 里每个脚本都必须装命名空间白名单。2026-11-18 那次教训：
         # "停掉 Prometheus 看会怎样"会毁掉没有 PVC 的压测数据，靠"记得小心"不可靠。
         run: bash hack/lab/check.sh
+      - name: 失败事件对齐脚本自测
+        # 2026-12-04：--telemetry 采集链在没有真集群数据时也要守住时间换算、
+        # 错误分类与缩容窗口口径，用合成数据跑，不放进 build job（docs 门无 Go）。
+        run: python3 hack/d2a_failalign.py --selftest
 
   # 校验代码可编译、可格式、可测试。
   # 注意：条件判断必须写在 step 级——写在 job 级 if 里的非法表达式会让整份 workflow 校验失败，

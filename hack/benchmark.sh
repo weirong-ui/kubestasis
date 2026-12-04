@@ -16,8 +16,14 @@
 #   480-600  突发 #2
 #   600-1140 空闲 #2（HPA 300s 稳定窗口 vs KubeStasis 冷却+渐进+稳定窗口）
 #
-# 用法：hack/benchmark.sh --arm hpa --run-id 01
-#       hack/benchmark.sh --arm ks  --run-id 02 [--out docs/benchmark/d2a] [--duration 1140]
+# 用法：hack/benchmark.sh --arm hpa --run-id 01 --pair 1
+#       hack/benchmark.sh --arm ks  --run-id 02 --pair 1 [--out docs/benchmark/d2a] [--duration 1140]
+#       hack/benchmark.sh --arm ks  --run-id 01 --pair 1 --telemetry \
+#           --demoapp-image kubestasis-demoapp:v2-telemetry   # 下一份协议用
+#
+# 2026-12-04 新增 --telemetry：轮末额外落盘逐条失败事件与 Pod 终止事件，供
+# hack/d2a_failalign.py 对齐（契约见 docs/benchmark/failure-telemetry.md）。
+# **不带开关时行为与 D2a 的 11 轮完全一致**，已封板的历史数据不回填。
 #
 # 注意：不用 set -e —— 采集循环里单次 kubectl 失败（metrics 瞬时缺数、
 # port-forward 抖动）不该中断整轮 19 分钟的压测，缺值按 0 记。
@@ -30,6 +36,8 @@ PAIR=""
 BACKUP=0
 OUT_DIR=docs/benchmark/d2a
 DURATION=1140
+DEMOAPP_IMAGE=kubestasis-demoapp:v1-bench
+TELEMETRY=0
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -39,6 +47,8 @@ while [[ $# -gt 0 ]]; do
     --backup) BACKUP=1; shift ;;
     --out) OUT_DIR=$2; shift 2 ;;
     --duration) DURATION=$2; shift 2 ;;
+    --telemetry) TELEMETRY=1; shift ;;
+    --demoapp-image) DEMOAPP_IMAGE=$2; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -54,6 +64,16 @@ CSV="$OUT_DIR/run-$RUN_ID.csv"
 META="$OUT_DIR/run-$RUN_ID.meta.txt"
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+# 统一的退出清理：port-forward 子进程 + 临时清单目录。原先只有 port-forward 的
+# 单点 trap，加 --demoapp-image 的临时清单后会被覆盖，索性合并成一个。
+PF_PID=0
+TMP_MANIFESTS=""
+cleanup() {
+  [[ "$PF_PID" != "0" ]] && kill "$PF_PID" 2>/dev/null || true
+  [[ -n "$TMP_MANIFESTS" ]] && rm -rf "$TMP_MANIFESTS" || true
+}
+trap cleanup EXIT
 
 GIT_COMMIT=$(git -C "$HERE/.." rev-parse HEAD 2>/dev/null || echo unknown)
 CTRL_IMAGE_ID=$(kubectl -n kubestasis-d2a get pod -l app=d2a-controller \
@@ -71,8 +91,19 @@ if kubectl get ns "$NS" >/dev/null 2>&1; then
 fi
 
 # ---------------- 部署本臂 ----------------
-log "部署 base + arm-$ARM"
-kubectl apply -f "$DEPLOY/base.yaml" -f "$DEPLOY/arm-$ARM.yaml" >/dev/null || { echo "apply 失败" >&2; exit 1; }
+# 换负载镜像时不改仓库里的 arm-*.yaml：sed 到临时目录再 apply，
+# D2a 的清单保持 726580b 时的原样，历史轮的可复现性不受影响。
+log "部署 base + arm-$ARM（负载镜像 $DEMOAPP_IMAGE）"
+APPLY_BASE="$DEPLOY/base.yaml"
+APPLY_ARM="$DEPLOY/arm-$ARM.yaml"
+if [[ "$DEMOAPP_IMAGE" != "kubestasis-demoapp:v1-bench" ]]; then
+  TMP_MANIFESTS=$(mktemp -d)
+  sed "s|kubestasis-demoapp:v1-bench|${DEMOAPP_IMAGE}|g" "$APPLY_BASE" > "$TMP_MANIFESTS/base.yaml"
+  sed "s|kubestasis-demoapp:v1-bench|${DEMOAPP_IMAGE}|g" "$APPLY_ARM" > "$TMP_MANIFESTS/arm.yaml"
+  APPLY_BASE="$TMP_MANIFESTS/base.yaml"
+  APPLY_ARM="$TMP_MANIFESTS/arm.yaml"
+fi
+kubectl apply -f "$APPLY_BASE" -f "$APPLY_ARM" >/dev/null || { echo "apply 失败" >&2; exit 1; }
 
 wait_ready() { # deployment 名
   for _ in $(seq 1 60); do
@@ -111,7 +142,6 @@ PF_PORT=19090
 if ! curl -s --max-time 2 "http://127.0.0.1:${PF_PORT}/-/ready" >/dev/null 2>&1; then
   kubectl -n "$NS" port-forward svc/prometheus ${PF_PORT}:9090 >/dev/null 2>&1 &
   PF_PID=$!
-  trap 'kill ${PF_PID:-0} 2>/dev/null || true' EXIT
   for _ in $(seq 1 30); do
     curl -s --max-time 1 "http://127.0.0.1:${PF_PORT}/-/ready" >/dev/null 2>&1 && break
     sleep 1
@@ -211,10 +241,34 @@ done
 log "run-$RUN_ID 采集结束，抓 loadgen 失败数"
 {
   echo "finished_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "demoapp_image=$DEMOAPP_IMAGE"
+  echo "telemetry=$TELEMETRY"
   for lg in loadgen-steady-$ARM loadgen-burst-$ARM; do
     stats=$(kubectl -n "$NS" logs deploy/$lg --tail=200 2>/dev/null | grep 'loadgen stats' | tail -1)
     echo "loadgen_${lg}=${stats}"
   done
 } >> "$META"
+
+# --telemetry：逐条失败事件 + Pod 终止事件落盘（契约见 failure-telemetry.md）。
+# 不带开关时这一段完全不执行，D2a 的 11 轮产物格式保持原样。
+if (( TELEMETRY )); then
+  FAIL_JSONL="$OUT_DIR/run-$RUN_ID.failures.jsonl"
+  POD_EVENTS="$OUT_DIR/run-$RUN_ID.pod-events.json"
+  : > "$FAIL_JSONL"
+  for lg in loadgen-steady-$ARM loadgen-burst-$ARM; do
+    # 不加 --tail：逐条事件流要全量；burst loadgen 在 600s 撤到 0 副本后
+    # Pod 已删，kubectl logs 取不到（沿用 v1 的已知限制，记 0 条即可）。
+    kubectl -n "$NS" logs deploy/$lg 2>/dev/null \
+      | grep '^LOADGEN_FAIL ' | sed 's/^LOADGEN_FAIL //' >> "$FAIL_JSONL" || true
+  done
+  kubectl -n "$NS" get events -o json > "$POD_EVENTS" 2>/dev/null || echo '{}' > "$POD_EVENTS"
+  N_FAIL=$(wc -l < "$FAIL_JSONL" | tr -d ' ')
+  {
+    echo "failures_file=$(basename "$FAIL_JSONL")"
+    echo "failures_events=$N_FAIL"
+    echo "pod_events_file=$(basename "$POD_EVENTS")"
+  } >> "$META"
+  log "telemetry: $N_FAIL 条失败事件 -> $(basename "$FAIL_JSONL")"
+fi
 
 log "run-$RUN_ID 完成：$CSV / $META"

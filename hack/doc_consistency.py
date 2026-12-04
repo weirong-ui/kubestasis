@@ -6,13 +6,15 @@
 都是同步滞后，不是造假——但一个主打"文档即唯一可信账本"的项目，账本自己
 对不上就是硬伤。人工核对靠不住（上次就是脚本替换漏了一处），所以做成门。
 
-检查四类：
+检查六类：
 1. 数字：所有"当前时态"的用例数必须等于徽章数字。
    历史流水账（形如 "103 → 113 用例"）豁免——记录演进是正当的。
 2. 现实：仓库里已经存在的东西，文档里不能还说"计划中/未做/未实测"。
    这类断言写死映射，改代码时若文档没跟上，CI 直接红。
 3. 归档：报告 §3 的表里说"未归档"就不能挂链接，说有归档就必须点得开。
 4. 日期：STATUS 顶部的"最后更新"不能早于台账里最晚的一条记录。
+5. 版本声明：README 出现 −12.5% 必须带 565b0fb；D2a 结果落地后对外文档必须引用。
+6. 遥测契约：契约文档存在时，采集开关、事件前缀、CI 自测三处都得在。
 """
 
 import pathlib
@@ -211,10 +213,27 @@ if D2A_DOC.exists():
         if p.exists() and "d2a-results" not in p.read_text(encoding="utf-8"):
             errors.append(f"{doc} 未同步 D2a 结果（应引用 docs/benchmark/d2a-results.md）")
 
+# ---------- 6. 失败事件遥测链不许被回退 ----------
+# 起因（2026-12-04）：契约文档写了采集能力，但开关、事件前缀、CI 自测分散在
+# 三处，任何一处被删掉，"下一份协议能拿到失败时间戳"就变成一句空话。
+# 沿用第 2 类的思路：产物已存在，就断言依赖它的人还在。
+TELEMETRY_DOC = ROOT / "docs/benchmark/failure-telemetry.md"
+if TELEMETRY_DOC.exists():
+    bench = ROOT / "hack/benchmark.sh"
+    ci = ROOT / ".github/workflows/ci.yml"
+    if not bench.exists():
+        errors.append("hack/benchmark.sh 不存在（failure-telemetry.md 声明的采集入口）")
+    else:
+        b = bench.read_text(encoding="utf-8")
+        if "--telemetry" not in b or "LOADGEN_FAIL " not in b:
+            errors.append("hack/benchmark.sh 缺 --telemetry 采集通道或 LOADGEN_FAIL 事件筛取")
+    if not ci.exists() or "--selftest" not in ci.read_text(encoding="utf-8"):
+        errors.append(".github/workflows/ci.yml 未挂 hack/d2a_failalign.py --selftest")
+
 if errors:
     print("文档一致性检查失败：")
     for e in errors:
         print("  -", e)
     sys.exit(1)
 
-print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明已核对")
+print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明与遥测链已核对")
