@@ -1,0 +1,15 @@
+run_id=P3
+arm=ks
+pair=1
+git_commit=f902a05daa1082027347e3613e996000b1d26b83
+controller_image_id=docker.io/library/kubestasis@sha256:aba6f3b346e25acd2a71c2a1693423319b49cbce35c0feba91d181d486a6f854
+started_at=2026-12-04T07:19:59Z
+duration=1140
+finished_at=2026-12-04T07:39:04Z
+demoapp_image=kubestasis-demoapp:v2-telemetry
+telemetry=1
+loadgen_loadgen-steady-ks=loadgen stats: ok=13933 fail=226
+loadgen_loadgen-burst-ks=
+failures_file=run-P3.failures.jsonl
+failures_events=226
+pod_events_file=run-P3.pod-events.json

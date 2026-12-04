@@ -6,7 +6,7 @@
 都是同步滞后，不是造假——但一个主打"文档即唯一可信账本"的项目，账本自己
 对不上就是硬伤。人工核对靠不住（上次就是脚本替换漏了一处），所以做成门。
 
-检查六类：
+检查七类：
 1. 数字：所有"当前时态"的用例数必须等于徽章数字。
    历史流水账（形如 "103 → 113 用例"）豁免——记录演进是正当的。
 2. 现实：仓库里已经存在的东西，文档里不能还说"计划中/未做/未实测"。
@@ -15,6 +15,7 @@
 4. 日期：STATUS 顶部的"最后更新"不能早于台账里最晚的一条记录。
 5. 版本声明：README 出现 −12.5% 必须带 565b0fb；D2a 结果落地后对外文档必须引用。
 6. 遥测契约：契约文档存在时，采集开关、事件前缀、CI 自测三处都得在。
+7. pilot 结果：结果文件存在时，d2a-results 与 STATUS 必须引用它。
 """
 
 import pathlib
@@ -230,10 +231,20 @@ if TELEMETRY_DOC.exists():
     if not ci.exists() or "--selftest" not in ci.read_text(encoding="utf-8"):
         errors.append(".github/workflows/ci.yml 未挂 hack/d2a_failalign.py --selftest")
 
+# ---------- 7. pilot 结果落地后，相关文档必须同步 ----------
+# 沿用第 5 类 D2a 守卫的思路：有结果文件就必须有引用，结果变了首页没跟上
+# 是 11-26 那类事故的老路。
+PILOT_DOC = ROOT / "docs/benchmark/telemetry-pilot-results.md"
+if PILOT_DOC.exists():
+    for doc in ("docs/benchmark/d2a-results.md", "docs/STATUS.md"):
+        p = ROOT / doc
+        if p.exists() and "telemetry-pilot-results" not in p.read_text(encoding="utf-8"):
+            errors.append(f"{doc} 未同步 pilot 结果（应引用 docs/benchmark/telemetry-pilot-results.md）")
+
 if errors:
     print("文档一致性检查失败：")
     for e in errors:
         print("  -", e)
     sys.exit(1)
 
-print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明与遥测链已核对")
+print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链与 pilot 同步已核对")

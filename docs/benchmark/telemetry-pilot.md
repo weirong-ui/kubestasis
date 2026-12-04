@@ -111,3 +111,4 @@ bash hack/benchmark.sh --arm ks --run-id P1 --pair 1 --telemetry \
 | 日期 | 修订 | 理由 |
 |---|---|---|
 | 2026-12-04 | 初版入库，首轮采集前 | 判定线先于数据；把「不设判定线」也写死，防止跑完事后补检验 |
+| 2026-12-04 | 执行完毕：3 轮 P1/P2/P3 全部 VALID，未补轮，判定线未动。结果见 [telemetry-pilot-results.md](telemetry-pilot-results.md)；双峰未复现也未解释，按 §2 不凑结论 | append-only 记录执行事实 |
