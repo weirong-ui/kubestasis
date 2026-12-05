@@ -40,8 +40,12 @@ jobs:
         run: bash hack/lab/check.sh
       - name: 失败事件对齐脚本自测
         # 2026-12-04：--telemetry 采集链在没有真集群数据时也要守住时间换算、
-        # 错误分类与缩容窗口口径，用合成数据跑，不放进 build job（docs 门无 Go）。
+        # 错误分类、统计段边界与缩容窗口口径，用合成数据跑，不放进 build job（docs 门无 Go）。
         run: python3 hack/d2a_failalign.py --selftest
+      - name: 稳定窗口扫描分析脚本自测
+        # 2026-12-05：分组、9 条判废、协议完成度闸门与判定线阈值都先用合成数据钉住。
+        # 扫描轮次尚未采集，这个自测是「判定线先于数据」在 CI 里的落地。
+        run: python3 hack/sweep_analyze.py --selftest
 
   # 校验代码可编译、可格式、可测试。
   # 注意：条件判断必须写在 step 级——写在 job 级 if 里的非法表达式会让整份 workflow 校验失败，

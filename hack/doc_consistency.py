@@ -6,7 +6,7 @@
 都是同步滞后，不是造假——但一个主打"文档即唯一可信账本"的项目，账本自己
 对不上就是硬伤。人工核对靠不住（上次就是脚本替换漏了一处），所以做成门。
 
-检查七类：
+检查八类：
 1. 数字：所有"当前时态"的用例数必须等于徽章数字。
    历史流水账（形如 "103 → 113 用例"）豁免——记录演进是正当的。
 2. 现实：仓库里已经存在的东西，文档里不能还说"计划中/未做/未实测"。
@@ -16,6 +16,8 @@
 5. 版本声明：README 出现 −12.5% 必须带 565b0fb；D2a 结果落地后对外文档必须引用。
 6. 遥测契约：契约文档存在时，采集开关、事件前缀、CI 自测三处都得在。
 7. pilot 结果：结果文件存在时，d2a-results 与 STATUS 必须引用它。
+8. 扫描协议：协议存在时，--window / --scope / 完成度闸门 / CI 自测四处都得在；
+   结果文件存在时，对外文档必须引用。
 """
 
 import pathlib
@@ -241,10 +243,35 @@ if PILOT_DOC.exists():
         if p.exists() and "telemetry-pilot-results" not in p.read_text(encoding="utf-8"):
             errors.append(f"{doc} 未同步 pilot 结果（应引用 docs/benchmark/telemetry-pilot-results.md）")
 
+# ---------- 8. 稳定窗口扫描协议不许被回退 ----------
+# 协议 2026-12-05 入库，首轮采集前。它声明的四个依赖分散在不同文件里：
+# 采集端的 --window、分析端的统计段、完成度闸门、CI 自测。少任何一处，
+# 「判定线先于数据」就只剩文档里的一句话。结果文件出现后还要同步对外文档。
+SWEEP_DOC = ROOT / "docs/benchmark/stabilization-sweep.md"
+if SWEEP_DOC.exists():
+    deps = (
+        ("hack/benchmark.sh", "--window", "hack/benchmark.sh 缺 --window（扫描协议 §6）"),
+        ("hack/d2a_failalign.py", "--scope", "hack/d2a_failalign.py 缺 --scope 统计段（扫描协议 §5）"),
+        ("hack/sweep_analyze.py", "protocol_complete", "hack/sweep_analyze.py 缺协议完成度闸门（扫描协议 §4）"),
+        (".github/workflows/ci.yml", "sweep_analyze.py --selftest",
+         "CI docs 门未挂 hack/sweep_analyze.py --selftest"),
+    )
+    for path, needle, msg in deps:
+        p = ROOT / path
+        if not p.exists() or needle not in p.read_text(encoding="utf-8"):
+            errors.append(msg)
+
+    SWEEP_RESULTS = ROOT / "docs/benchmark/stabilization-sweep-results.md"
+    if SWEEP_RESULTS.exists():
+        for doc in ("README.md", "docs/STATUS.md"):
+            p = ROOT / doc
+            if p.exists() and "stabilization-sweep-results" not in p.read_text(encoding="utf-8"):
+                errors.append(f"{doc} 未同步扫描结果（应引用 docs/benchmark/stabilization-sweep-results.md）")
+
 if errors:
     print("文档一致性检查失败：")
     for e in errors:
         print("  -", e)
     sys.exit(1)
 
-print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链与 pilot 同步已核对")
+print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链、pilot 同步与扫描协议链已核对")

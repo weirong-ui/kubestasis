@@ -20,10 +20,17 @@
 #       hack/benchmark.sh --arm ks  --run-id 02 --pair 1 [--out docs/benchmark/d2a] [--duration 1140]
 #       hack/benchmark.sh --arm ks  --run-id 01 --pair 1 --telemetry \
 #           --demoapp-image kubestasis-demoapp:v2-telemetry   # 下一份协议用
+#       hack/benchmark.sh --arm ks  --run-id S30-1 --pair 1 --window 30 \
+#           --telemetry --demoapp-image kubestasis-demoapp:v2-telemetry \
+#           --out docs/benchmark/stabilization-sweep
 #
 # 2026-12-04 新增 --telemetry：轮末额外落盘逐条失败事件与 Pod 终止事件，供
 # hack/d2a_failalign.py 对齐（契约见 docs/benchmark/failure-telemetry.md）。
-# **不带开关时行为与 D2a 的 11 轮完全一致**，已封板的历史数据不回填。
+# 2026-12-05 新增 --window：仅 KS 臂可用，往临时清单的 App spec.scaling 注入
+# scaleDownStabilizationSeconds，并把值写进 meta 供扫描协议的第 9 条判废比对
+# （见 docs/benchmark/stabilization-sweep.md）。
+# **两个开关都不带时行为与 D2a 的 11 轮完全一致**，已封板的历史数据不回填。
+# 不传 --window 时 meta 一个字段都不多写，CRD 默认值 60s 原样生效。
 #
 # 注意：不用 set -e —— 采集循环里单次 kubectl 失败（metrics 瞬时缺数、
 # port-forward 抖动）不该中断整轮 19 分钟的压测，缺值按 0 记。
@@ -38,6 +45,7 @@ OUT_DIR=docs/benchmark/d2a
 DURATION=1140
 DEMOAPP_IMAGE=kubestasis-demoapp:v1-bench
 TELEMETRY=0
+WINDOW=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -49,6 +57,7 @@ while [[ $# -gt 0 ]]; do
     --duration) DURATION=$2; shift 2 ;;
     --telemetry) TELEMETRY=1; shift ;;
     --demoapp-image) DEMOAPP_IMAGE=$2; shift 2 ;;
+    --window) WINDOW=$2; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -56,6 +65,15 @@ done
 [[ "$ARM" == "hpa" || "$ARM" == "ks" ]] || { echo "用法: hack/benchmark.sh --arm hpa|ks --run-id NN --pair N" >&2; exit 2; }
 [[ -n "$RUN_ID" ]] || { echo "--run-id 必填（两位数字，如 01）" >&2; exit 2; }
 [[ -n "$PAIR" ]] || { echo "--pair 必填（协议 §3 配对编号 1-5，备用轮填补的配对号）" >&2; exit 2; }
+# --window 只改 KS 臂的 App spec，HPA 臂没有这个字段；给 HPA 传值说明调用错了。
+if [[ -n "$WINDOW" ]]; then
+  [[ "$ARM" == "ks" ]] || { echo "--window 只允许 KS 臂（HPA 没有 scaleDownStabilizationSeconds）" >&2; exit 2; }
+  [[ "$WINDOW" =~ ^[0-9]+$ ]] && (( 10#$WINDOW <= 3600 )) || {
+    echo "--window 必须是 0..3600 的整数（CRD Maximum=3600）" >&2; exit 2; }
+fi
+# awk 的 gsub 替换串里 & 和 \ 有特殊含义，镜像名限成安全字符集。
+[[ "$DEMOAPP_IMAGE" =~ ^[A-Za-z0-9._:/-]+$ ]] || {
+  echo "--demoapp-image 只允许 [A-Za-z0-9._:/-]" >&2; exit 2; }
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 DEPLOY="$HERE/../deploy/benchmark"
@@ -93,13 +111,19 @@ fi
 # ---------------- 部署本臂 ----------------
 # 换负载镜像时不改仓库里的 arm-*.yaml：sed 到临时目录再 apply，
 # D2a 的清单保持 726580b 时的原样，历史轮的可复现性不受影响。
-log "部署 base + arm-$ARM（负载镜像 $DEMOAPP_IMAGE）"
+log "部署 base + arm-$ARM（负载镜像 $DEMOAPP_IMAGE，缩容稳定窗口 ${WINDOW:-CRD 默认 60s}）"
 APPLY_BASE="$DEPLOY/base.yaml"
 APPLY_ARM="$DEPLOY/arm-$ARM.yaml"
-if [[ "$DEMOAPP_IMAGE" != "kubestasis-demoapp:v1-bench" ]]; then
+if [[ "$DEMOAPP_IMAGE" != "kubestasis-demoapp:v1-bench" || -n "$WINDOW" ]]; then
   TMP_MANIFESTS=$(mktemp -d)
   sed "s|kubestasis-demoapp:v1-bench|${DEMOAPP_IMAGE}|g" "$APPLY_BASE" > "$TMP_MANIFESTS/base.yaml"
-  sed "s|kubestasis-demoapp:v1-bench|${DEMOAPP_IMAGE}|g" "$APPLY_ARM" > "$TMP_MANIFESTS/arm.yaml"
+  # 一次 awk 做完镜像替换与窗口注入：在 App 的 "  scaling:" 行后插一行，
+  # 缩进 4 空格与同级字段对齐。不用 sed 的 a\ 是因为 GNU/BSD 语法不一致。
+  # 仓库里的 arm-*.yaml 保持原样，D2a 的历史轮仍可复现。
+  awk -v img="$DEMOAPP_IMAGE" -v w="$WINDOW" '
+    { gsub(/kubestasis-demoapp:v1-bench/, img); print }
+    /^  scaling:$/ { if (w != "") print "    scaleDownStabilizationSeconds: " w }
+  ' "$APPLY_ARM" > "$TMP_MANIFESTS/arm.yaml"
   APPLY_BASE="$TMP_MANIFESTS/base.yaml"
   APPLY_ARM="$TMP_MANIFESTS/arm.yaml"
 fi
@@ -243,6 +267,8 @@ log "run-$RUN_ID 采集结束，抓 loadgen 失败数"
   echo "finished_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "demoapp_image=$DEMOAPP_IMAGE"
   echo "telemetry=$TELEMETRY"
+  # 不传 --window 时一个字段都不多写：D2a 的 11 轮和 pilot 的 3 轮产物格式不变。
+  if [[ -n "$WINDOW" ]]; then echo "window_seconds=$WINDOW"; fi
   for lg in loadgen-steady-$ARM loadgen-burst-$ARM; do
     stats=$(kubectl -n "$NS" logs deploy/$lg --tail=200 2>/dev/null | grep 'loadgen stats' | tail -1)
     echo "loadgen_${lg}=${stats}"

@@ -1,7 +1,7 @@
 # KubeStasis 实现状态（真实账本）
 
 > 本文件是**唯一可信的能力清单**。README 的一切对外描述以此为准，每完成一项就把状态改掉。
-> 最后更新：2026-12-04（D2a 收尾后补上失败请求遥测采集链：逐条失败事件 + 错误类型 + Pod 终止对齐，能力已就绪、尚无真实数据；判定线与 11 轮数据一字未动）
+> 最后更新：2026-12-05（稳定窗口扫描协议入库，判定线先于数据；统计段口径改为窗口内失败数、补轮规则与 9 条判废锁定。**协议已锁定、尚未采集**，D2a 11 轮与判定线一字未动）
 > 验收口径：代码能在干净集群上 `deploy → apply App → Available`，且有可复现的证据。
 > ⚠️ 项目原名 KubeSentry，2026-11-03 更名 KubeStasis；CRD group 于 2026-11-04 由 `apps.sentry.io` 改为 `kubestasis.io`（不再沿用第三方商标）。
 
@@ -130,7 +130,7 @@
 | **升级/迁移路径**（CRD 版本演进、v1alpha1 → v1beta1） | 还没有真实用户，谈 conversion webhook 为时过早 | 定义 v1beta1 + conversion webhook + 存储版本迁移演练 |
 | **安全加固的完整闭环**（NetworkPolicy、seccomp、RBAC 最小化审计） | 已有非 root、只读根文件系统、镜像签名校验；但没有逐条做 CIS Benchmark 对照 | 用 kube-bench / Kubescape 扫一遍，按报告逐项修 |
 | ~~压测结论的普适性~~ | **已解决一半（12-03）**：重复实验已跑（D2a，串行 10+1 轮，每臂 σ ≤ 0.9 副本-分钟，v1 的跨轮噪声被压掉），但结论**反转**——H1 未站住，见 [d2a-results.md](benchmark/d2a-results.md)。剩余边界不变：单节点、单应用、CPU 忙等模拟，多节点/混部/真实流量回放仍未做 | 再谈多节点、多应用混部、真实业务流量回放 |
-| **缩容稳定窗口的默认值没经过大样本校准** | 窗口机制已实现（`scaleDownStabilizationSeconds` 默认 60s + `belowTargetSince`），但 60s 这个数只在单节点单应用口径下验证过——它挡住了 run5 那种"突发起点"误缩容。若现在重跑，回到 1 副本会比报告里的 65s 再慢约一个窗口（约 60s，稳定窗口的代价） | 真实流量回放下对比 0/60/300s 三档；如果长期看不出差异，把默认改回 0 并在文档里写明取舍 |
+| **缩容稳定窗口的默认值没经过大样本校准** | 窗口机制已实现（`scaleDownStabilizationSeconds` 默认 60s + `belowTargetSince`），但 60s 这个数只在单节点单应用口径下验证过——它挡住了 run5 那种"突发起点"误缩容。若现在重跑，回到 1 副本会比报告里的 65s 再慢约一个窗口（约 60s，稳定窗口的代价） | 已立 [stabilization-sweep.md](benchmark/stabilization-sweep.md)：5 档 0/30/60/120/300、判定线先于数据、12-05 入库，**尚未采集**。真实流量回放仍属普适性边界，未做 |
 
 
 
@@ -172,6 +172,7 @@
 | 2026-12-04 | 失败请求遥测采集链落地（评审 §5 的前置，能力已就绪、尚无真实数据） | `cmd/demoapp/main.go` 的 `-loadgen` 新增逐条 `LOADGEN_FAIL` JSON 事件（RFC3339Nano UTC 时间戳 + 八类互斥错误分类 + HTTP 状态码），并发写 stdout、旧 `loadgen stats` 行原样保留，新增 `cmd/demoapp/main_test.go` 表驱动单测覆盖全部 8 类；`hack/benchmark.sh` 加 `--telemetry` / `--demoapp-image`，轮末把失败事件与 Pod events 落盘并在 meta 登记，**默认路径与 D2a 的 11 轮完全一致**；新增 `hack/d2a_failalign.py`（三路时间对齐到 `started_at`，`--selftest` 合成数据自测挂进 CI docs 门）与 `hack/benchmark/demoapp.Dockerfile`（`v2-telemetry` 可复现构建）。契约见 [failure-telemetry.md](benchmark/failure-telemetry.md)。D2a 的 11 轮不回填、判定线与实验数字一字未动；真实数据要等下一份协议（稳定窗口扫描）先写判定线再跑 |
 | 2026-12-04 | 失败请求遥测 pilot 协议入库（首轮采集前） | [telemetry-pilot.md](benchmark/telemetry-pilot.md) 写死 3 轮 KS/HPA/KS、判废沿用 §6 六条并新增 2 条（事件流残缺、负载镜像不符）、控制变量全固定、补轮上限 2 轮；明确**不设判定线、不做检验**（协议 §5.4 已封板），只回答 kind 分布与失败时刻是否集中在缩容窗口。pilot 不是稳定窗口扫描、不扫参数，数据只用来定观测单位与扫描轮数；D2a 11 轮不回填。判定线先于数据，commit 记进结果文档 |
 | 2026-12-04 | 失败请求遥测 pilot 执行完毕（3 轮，双峰未解释） | 按 [telemetry-pilot.md](benchmark/telemetry-pilot.md) 跑 P1(ks)/P2(hpa)/P3(ks)，全部 VALID、未补轮，事件数与累计 fail 逐轮相等（195 / 22 / 226），CSV 均 229 行、ts 0→1140。结果见 [telemetry-pilot-results.md](benchmark/telemetry-pilot-results.md)：三轮缩容窗口 ±30s 内合计 1/443 条失败（KS 两轮 0 条），错误类型几乎全是 2s `timeout`，失败集中在启动预热期与突发#1 扩容期；并发现轮末累计 `fail` 含采集窗口前的预热期。D2a 的 112/120/120 与 669/704 双峰未复现也未解释（负载镜像与批次不同，D2a 五轮无事件流可回溯），按协议 §2 不凑结论、不做检验、不回填。下一步先在新协议里写死失败请求的统计段，再定扫描轮数 |
+| 2026-12-05 | 稳定窗口扫描协议入库（首轮采集前），统计段与补轮规则定稿 | [stabilization-sweep.md](benchmark/stabilization-sweep.md) 写死 5 水平 0/30/60/120/300、按块交错 18 轮起（上限 28）、HPA 同批 3 轮锚点、判定线（副本-分钟跨水平均值极差 2.0 / 窗口内失败数 20 条）、协议完成度闸门、补轮规则（3 轮起，CV>0.5 补到 5 轮）、9 条判废。G3 触发线从「误缩容 ≥2」改用失败请求：D2a 实测误缩容 0 次而 KS 失败数均值 345.0 / HPA 16.4，原触发线选错指标，D2b 仍不立项。统计段定为 `0 <= t <= duration` 相对 `started_at` 的窗口内失败数，预热期单独列；`d2a_failalign.py --scope` 复算 pilot KS 87/120、CV 0.225（D2a 原口径 0.904），采集起点不改。配套 `benchmark.sh --window`（awk 注入临时清单 + meta 登记，不传时产物格式不变）、`sweep_analyze.py`（分组描述统计 + 9 条判废 + 完成度闸门，`--selftest` 挂 CI docs 门）。**协议已锁定、尚未采集**；D2a 11 轮、pilot 3 轮与 §4 判定线一字未动 |
 
 ### 11.03 晚新踩的坑（已修，写进记忆）
 

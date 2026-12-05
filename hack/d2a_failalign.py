@@ -21,7 +21,13 @@ meta.started_at 的相对秒：
 用法：
   python hack/d2a_failalign.py --run docs/benchmark/d2a/run-02
   python hack/d2a_failalign.py --dir docs/benchmark/d2a [--window 30]
+  python hack/d2a_failalign.py --dir docs/benchmark/telemetry-pilot --scope
   python hack/d2a_failalign.py --selftest          # 合成数据自测，CI 跑这个
+
+--scope 是稳定窗口扫描协议登记的统计段：窗口内（0 <= t <= duration，
+相对 meta.started_at）的失败数进主指标，预热期 t < 0 单独列、不进判定线。
+起因见 telemetry-pilot-results.md §6：轮末累计 fail 含预热期，而预热长度
+随 Pod 调度波动，把这块环境抖动混进方差会淹没窗口效应。
 """
 
 import argparse
@@ -29,6 +35,7 @@ import csv
 import json
 import os
 import re
+import statistics
 import sys
 import tempfile
 from collections import Counter
@@ -190,6 +197,64 @@ def align(prefix, window=30):
     return result, lines
 
 
+def scope(prefix):
+    """按 meta.started_at / duration 把失败事件切成三段（描述性）。
+
+    窗口内（0 <= t <= duration）是稳定窗口扫描协议登记的主指标；预热期
+    t < 0 单独列，不进任何判定线。t > duration 正常不该有，出现就报出来，
+    因为它说明采集起点或日志抓取时点偏了。
+    """
+    meta_p, fail_p = prefix + ".meta.txt", prefix + ".failures.jsonl"
+    if not os.path.exists(fail_p) or not os.path.exists(meta_p):
+        return None
+    meta = read_meta(meta_p)
+    if "started_at" not in meta:
+        return None
+    base = parse_ts(meta["started_at"])
+    duration = int(meta.get("duration", 1140))
+    failures = read_failures(fail_p, base)
+    pre = [(t, k) for t, k, _s in failures if t < 0]
+    inside = [(t, k) for t, k, _s in failures if 0 <= t <= duration]
+    post = [(t, k) for t, k, _s in failures if t > duration]
+    return {
+        "run": meta.get("run_id", os.path.basename(prefix)),
+        "arm": meta.get("arm", "?"),
+        "window_seconds": meta.get("window_seconds", "default"),
+        "duration": duration,
+        "total": len(failures),
+        "pre": len(pre),
+        "inside": len(inside),
+        "post": len(post),
+        "pre_kinds": dict(Counter(k for _t, k in pre)),
+        "inside_kinds": dict(Counter(k for _t, k in inside)),
+    }
+
+
+def scope_lines(results):
+    lines = [
+        "| 轮 | 臂 | 窗口(s) | 总事件 | 预热期 t<0 | 窗口内 0..t_end | 窗口外 t>t_end | 窗口内 kind |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in results:
+        kinds = ", ".join("%s=%d" % (k, v) for k, v in sorted(r["inside_kinds"].items())) or "-"
+        lines.append("| %s | %s | %s | %d | %d | %d | %d | %s |"
+                     % (r["run"], r["arm"], r["window_seconds"], r["total"],
+                        r["pre"], r["inside"], r["post"], kinds))
+    lines.append("")
+    for arm in sorted(set(r["arm"] for r in results)):
+        vals = [r["inside"] for r in results if r["arm"] == arm]
+        if len(vals) > 1:
+            m, sd = statistics.mean(vals), statistics.stdev(vals)
+            lines.append("%s: n=%d 窗口内 %s 均值 %.1f sd %.1f CV %.3f"
+                         % (arm, len(vals), "/".join(str(v) for v in vals),
+                            m, sd, sd / m if m else 0.0))
+        else:
+            lines.append("%s: n=1 窗口内 %d（估不出方差）" % (arm, vals[0]))
+    lines.append("窗口内 = 0 <= t <= meta.duration，相对 meta.started_at；"
+                 "预热期单独列，不进判定线。只描述、不做检验。")
+    return lines
+
+
 def selftest():
     """合成一轮数据，断言时间换算、缩容窗口、事件计数都符合预期。
     不依赖集群，CI 的 docs 门直接跑。"""
@@ -242,7 +307,30 @@ def selftest():
         open(no_telemetry + ".meta.txt", "w").write("started_at=%s\n" % rfc(0))
         skipped, msg = align(no_telemetry)
         assert skipped is None and "无 telemetry 数据" in msg[0], "缺数据时应跳过"
-        print("selftest OK: 时间换算 / 分类计数 / 缩容窗口 / Pod 终止对齐 / 缺数据跳过 均通过")
+
+        # --scope 口径：上面那轮 5 条全在 0..1140，预热期和窗口外都是 0
+        s = scope(prefix)
+        assert s is not None and (s["total"], s["pre"], s["inside"], s["post"]) == (5, 0, 5, 0), \
+            "统计段切分错误：%r" % (s,)
+        assert s["inside_kinds"]["connection_refused"] == 2, "窗口内分类计数错误"
+        # 边界另造一轮：t<0 一条、t=0 与 t=duration 各一条算窗口内、t>duration 一条
+        p2 = os.path.join(d, "run-97")
+        with open(p2 + ".meta.txt", "w", encoding="utf-8") as f:
+            f.write("run_id=97\narm=ks\ntelemetry=1\n")
+            f.write("started_at=%s\n" % rfc(0))
+            f.write("duration=100\n")
+        with open(p2 + ".failures.jsonl", "w", encoding="utf-8") as f:
+            for t in (-10, 0, 100, 101):
+                f.write(json.dumps({"ts": rfc(t), "kind": "timeout", "status": 0}) + "\n")
+        s2 = scope(p2)
+        assert (s2["pre"], s2["inside"], s2["post"]) == (1, 2, 1), \
+            "边界 t=0 / t=duration 归属错误：%r" % (s2,)
+        assert s2["inside_kinds"]["timeout"] == 2, "窗口内分类计数错误"
+        assert scope(no_telemetry) is None, "无事件流时 --scope 应跳过"
+        lines = scope_lines([s, s2])
+        assert any("CV" in l for l in lines), "分臂汇总应给出方差"
+        print("selftest OK: 时间换算 / 分类计数 / 缩容窗口 / Pod 终止对齐 / "
+              "统计段边界与方差 / 缺数据跳过 均通过")
         return 0
 
 
@@ -253,6 +341,8 @@ def main():
     g.add_argument("--dir", help="目录下所有 run-*.meta.txt")
     g.add_argument("--selftest", action="store_true", help="合成数据自测")
     ap.add_argument("--window", type=int, default=30, help="缩容窗口半宽（秒），默认 30")
+    ap.add_argument("--scope", action="store_true",
+                    help="按 started_at/duration 统计窗口内失败数（扫描协议登记的口径）")
     args = ap.parse_args()
 
     if args.selftest:
@@ -265,6 +355,14 @@ def main():
             os.path.join(args.dir, f[:-len(".meta.txt")])
             for f in os.listdir(args.dir) if f.startswith("run-") and f.endswith(".meta.txt")
         )
+
+    if args.scope:
+        results = [r for r in (scope(p) for p in prefixes) if r is not None]
+        print("\n".join(scope_lines(results)))
+        print()
+        print("统计段完成：%d/%d 轮有 telemetry 事件流（其余跳过，不回填）"
+              % (len(results), len(prefixes)))
+        return 0
 
     ok = 0
     for p in prefixes:

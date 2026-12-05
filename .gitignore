@@ -13,6 +13,10 @@ coverage.out
 # Build artifacts
 /vendor/
 
+# Python（hack/ 下的分析脚本会互相 import，跑一次就生成缓存）
+__pycache__/
+*.pyc
+
 # Local env
 .env
 *.kubeconfig
