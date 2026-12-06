@@ -97,7 +97,11 @@ def analyze_one(prefix):
     events = int(meta.get("failures_events", "0") or 0)
     if not os.path.exists(fail_p):
         bad.append("#7 缺 failures.jsonl")
-    elif events == 0 or events < 0.8 * total_fail:
+    elif events < 0.8 * total_fail:
+        # 协议 §7 规则 7 只说「少于累计 fail 的 80%」。累计 fail=0 且事件=0
+        # 是一轮零失败的合法结果，不是日志被裁；total_fail>0 时 events=0
+        # 仍由 0 < 0.8*total_fail 抓到。2026-12-06 采集中修正：原实现多加了
+        # events==0 条件，把零失败轮误判成残缺（A2 锚点触发）。
         bad.append("#7 事件流残缺（events=%d / 累计 fail=%d）" % (events, total_fail))
 
     if meta.get("demoapp_image") != EXPECTED_IMAGE:
@@ -280,7 +284,7 @@ def _synth(prefix, run_id, arm, window, *, events=3, fail_total=3,
         f.write("loadgen_loadgen-steady-%s=loadgen stats: ok=100 fail=%d\n"
                 % (arm, fail_total))
 
-    if not missing_events:
+    if not missing_events and events > 0:
         with open(prefix + ".failures.jsonl", "w", encoding="utf-8") as f:
             for t, kind in ((-5, "connection_refused"), (-2, "connection_refused"),
                             (100, "timeout")):
@@ -292,27 +296,30 @@ def _synth(prefix, run_id, arm, window, *, events=3, fail_total=3,
 
 def selftest():
     with tempfile.TemporaryDirectory() as d:
-        # S0 两轮 VALID，S60 一轮 VALID 一轮窗口不符，S30 一轮事件流残缺，A1 锚点
+        # S0 两轮 VALID，S60 一轮 VALID 一轮窗口不符，S30 一轮事件流残缺，
+        # A1 锚点，A2 零失败锚点（累计 fail=0 / events=0 合法，2026-12-06 修正 #7）
         _synth(os.path.join(d, "run-S0-1"), "S0-1", "ks", 0)
         _synth(os.path.join(d, "run-S0-2"), "S0-2", "ks", 0)
         _synth(os.path.join(d, "run-S60-1"), "S60-1", "ks", 60, bad_window=30)
         _synth(os.path.join(d, "run-S60-2"), "S60-2", "ks", 60)
         _synth(os.path.join(d, "run-S30-1"), "S30-1", "ks", 30, missing_events=True)
         _synth(os.path.join(d, "run-A1"), "A1", "hpa", None)
+        _synth(os.path.join(d, "run-A2"), "A2", "hpa", None, events=0, fail_total=0)
 
         runs, lines = analyze_dir(d)
         out = "\n".join(lines)
-        assert len(runs) == 6, "应有 6 轮，实际 %d" % len(runs)
+        assert len(runs) == 7, "应有 7 轮，实际 %d" % len(runs)
         by_id = {r["run_id"]: r for r in runs}
         assert by_id["S0-1"]["valid"] and by_id["S0-2"]["valid"], "S0 两轮应 VALID"
         assert by_id["S60-2"]["valid"] and by_id["A1"]["valid"], "S60-2 / A1 应 VALID"
+        assert by_id["A2"]["valid"], "零失败轮（累计 fail=0 / events=0）不应触发 #7"
         assert not by_id["S60-1"]["valid"] and any("#9" in b for b in by_id["S60-1"]["bad"]), \
             "窗口值与 run_id 不符应触发 #9"
         assert not by_id["S30-1"]["valid"] and any("#7" in b for b in by_id["S30-1"]["bad"]), \
             "事件流残缺应触发 #7"
         assert by_id["S0-1"]["inside"] == 1 and by_id["S0-1"]["pre"] == 2, \
             "统计段切分错误：%r" % (by_id["S0-1"],)
-        assert "| 0 | 2 |" in out and "| HPA 锚点 | 1 |" in out, "分组汇总行缺失"
+        assert "| 0 | 2 |" in out and "| HPA 锚点 | 2 |" in out, "分组汇总行缺失"
         assert "成本对稳定性的前沿" in out and "判定线机械比对" in out, "前沿或判定线段缺失"
         assert "协议未完成，不比对判定线" in out, "半份数据不许给出极差结论"
         assert "补到 3 轮" in out, "S60 / S30 应给出补轮建议"

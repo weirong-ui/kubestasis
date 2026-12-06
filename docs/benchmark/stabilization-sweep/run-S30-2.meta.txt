@@ -1,0 +1,16 @@
+run_id=S30-2
+arm=ks
+pair=2
+git_commit=dec9c0beee281d875ec037fb2da460b06f7298fe
+controller_image_id=docker.io/library/kubestasis@sha256:aba6f3b346e25acd2a71c2a1693423319b49cbce35c0feba91d181d486a6f854
+started_at=2026-12-06T09:50:55Z
+duration=1140
+finished_at=2026-12-06T10:10:00Z
+demoapp_image=kubestasis-demoapp:v2-telemetry
+telemetry=1
+window_seconds=30
+loadgen_loadgen-steady-ks=loadgen stats: ok=14049 fail=110
+loadgen_loadgen-burst-ks=
+failures_file=run-S30-2.failures.jsonl
+failures_events=110
+pod_events_file=run-S30-2.pod-events.json

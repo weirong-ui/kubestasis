@@ -18,6 +18,8 @@ kubectl apply -f config/samples/app_v1alpha1_app.yaml
 
 **重复实验跑完了（2026-12-03），首页那个数没有站住**：v1 的"副本-分钟 −12.5%"是双组同跑、无缩容稳定窗口的旧代码（`565b0fb`）上的单次观察；D2a 十轮串行 ABBA 加一轮备用，5 个配对差**全部为正**——含稳定窗口的当前代码上，KubeStasis 副本-分钟比 HPA 高（均值 +5.0），k=0/5，H1 未站住，判定线是开跑前写死的（[协议](docs/benchmark/d2a-protocol.md)）。机理就是版本声明预测的那条：60s 稳定窗口加渐进缩容把缩容往后拖，KS 五轮在 19 分钟窗口内没回到 1 副本（HPA 平均 345s 回 1），v1 的"短暂空闲会缩"和"扩容更快"也没在串行口径下复现。被重复实验确证的只有误缩容修复：v1 观察到的那次误缩容，5 个 KS 轮里出现 0 次。完整结果、判废记录与两次执行事故见[报告](docs/benchmark/d2a-results.md)。
 
+**稳定窗口扫描也跑完了（2026-12-06）**：0/30/60/120/300 五档各 5 轮、共 28 轮，判定线先于数据。副本-分钟随窗口单调递增（71.87 → 80.85），但窗口内失败数不单调且被零膨胀主导——判定线比较的 25 个 KS 轮里 13 轮为 0；全 28 轮窗口内 1483 条失败中 1480 条落在突发#1 扩容期，缩容/空闲段只有 3 条。两项判定线的机械比对都记为「有可测影响」，但这只是极差过线，不是显著、不是因果，也没有给出支持默认 60s 的实证：**维持 60s 并标注为未校准**，不宣告任何窗口最优，不做检验、不补 p 值。详见[扫描结果](docs/benchmark/stabilization-sweep-results.md)。
+
 **定位**：不是 HPA 替代品，也不打算被生产采用。它是一个把"看指标伸缩 + 看故障自愈 + 准入期兜住错误配置"放进同一个控制回路的实现研究，每条能力附可复算的证据和失败记录。什么时候该用、什么时候不该用，见下一节。
 
 [![CI](https://github.com/weirong-ui/kubestasis/actions/workflows/ci.yml/badge.svg)](https://github.com/weirong-ui/kubestasis/actions/workflows/ci.yml)
@@ -33,6 +35,7 @@ kubectl apply -f config/samples/app_v1alpha1_app.yaml
 | 分级自愈 | [crash 版本发布 → L2 摘除 → L3 按 ReplicaSet 回滚](docs/demo/02-self-healing.md)（CI 里有同链路回归断言） |
 | vs 原生 HPA | [D2a 重复实验（10 轮串行 ABBA + 1 备用，判定线先于数据）](docs/benchmark/d2a-results.md)：5/5 个配对里 KubeStasis 副本-分钟**更高**（均值 +5.0），H1 未站住；被确证的只有误缩容修复（5 个 KS 轮 0 次，v1 观察到的那次已被稳定窗口关掉）。v1 单次对比（−12.5%，采于 `565b0fb`、稳定窗口落地前、双组同跑口径）已按协议 §7 降级为单次观察（[v1 报告](docs/benchmark/hpa-vs-kubestasis.md)，五轮废数据逐轮归因、输掉的项都在里面；原始 CSV 可复算） |
 | 可观测性 | [Grafana 面板实测截图](deploy/monitoring/README.md)——4 行 16 个面板，含一次真实的 2→1→2（稳定窗口挡缩容、到点缩、再扩）；同目录还有录制规则与"伸缩引擎休眠"告警 |
+| 稳定窗口默认值 | [缩容稳定窗口扫描（28 轮，判定线先于数据）](docs/benchmark/stabilization-sweep-results.md)：副本-分钟随窗口单调递增（71.87 → 80.85），窗口内失败数不单调且被零膨胀主导（判定线比较的 25 个 KS 轮里 13 轮为 0；全 28 轮窗口内 1483 条失败里 1480 条落在突发#1 扩容期，缩容/空闲段 3 条）；两项机械比对都「有可测影响」但都不是显著或因果，**默认 60s 仍未校准**、维持现状，不宣告任何窗口最优 |
 | AI 推理信号 | [实测记录](docs/benchmark/vllm-inference-run-2026-11-20.md)：真实 vLLM + 单卡 T4 上 QueueDepth 244 / TTFT p95 76s 越线，副本 `1 → 3 → 2 → 1`；补跑单信号隔离让 KVCacheUsage 峰值 1.000 越线、独立触发 `1 → 2 → 3`。三条信号各自在真指标上触发过决策（非同一轮同时越线）。n=1，扩出的副本不承接流量，不是端到端弹性 |
 | 全部能力/限制/踩坑 | [docs/STATUS.md](docs/STATUS.md)（唯一可信账本，含"已知不解决的问题"） |
 

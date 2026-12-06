@@ -1,0 +1,15 @@
+run_id=A2
+arm=hpa
+pair=2
+git_commit=dec9c0beee281d875ec037fb2da460b06f7298fe
+controller_image_id=docker.io/library/kubestasis@sha256:aba6f3b346e25acd2a71c2a1693423319b49cbce35c0feba91d181d486a6f854
+started_at=2026-12-06T10:32:33Z
+duration=1140
+finished_at=2026-12-06T10:51:39Z
+demoapp_image=kubestasis-demoapp:v2-telemetry
+telemetry=1
+loadgen_loadgen-steady-hpa=loadgen stats: ok=14039 fail=0
+loadgen_loadgen-burst-hpa=
+failures_file=run-A2.failures.jsonl
+failures_events=0
+pod_events_file=run-A2.pod-events.json

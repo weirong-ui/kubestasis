@@ -21,3 +21,6 @@ __pycache__/
 .env
 *.kubeconfig
 .envtest-path
+
+# hack/benchmark.sh 的临时清单目录（正常由 trap 清理，异常中断时兜底）
+.bench-manifests.*

@@ -115,7 +115,11 @@ log "部署 base + arm-$ARM（负载镜像 $DEMOAPP_IMAGE，缩容稳定窗口 $
 APPLY_BASE="$DEPLOY/base.yaml"
 APPLY_ARM="$DEPLOY/arm-$ARM.yaml"
 if [[ "$DEMOAPP_IMAGE" != "kubestasis-demoapp:v1-bench" || -n "$WINDOW" ]]; then
-  TMP_MANIFESTS=$(mktemp -d)
+  # 用相对 cwd 的模板：宿主把 rm 包装成 safe-delete，mktemp -d 默认的
+# C:\...\Temp/tmp.xxx 绝对路径会报 SAFE_DELETE_INVALID_PATH（embedded drive
+# prefix），清理虽被 || true 兜住、不影响数据，但每轮 stderr 都留一行噪声。
+# 相对路径同样在退出时删掉，28 轮扫描跑完后统一修，不改采集行为与产物格式。
+TMP_MANIFESTS=$(mktemp -d ./.bench-manifests.XXXXXX)
   sed "s|kubestasis-demoapp:v1-bench|${DEMOAPP_IMAGE}|g" "$APPLY_BASE" > "$TMP_MANIFESTS/base.yaml"
   # 一次 awk 做完镜像替换与窗口注入：在 App 的 "  scaling:" 行后插一行，
   # 缩进 4 空格与同级字段对齐。不用 sed 的 a\ 是因为 GNU/BSD 语法不一致。

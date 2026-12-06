@@ -1,0 +1,2522 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-2jp2q",
+                "namespace": "bench",
+                "resourceVersion": "1120313",
+                "uid": "9bc88c93-ec48-4e27-aa72-57f1ff2a7e89"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Successfully assigned bench/bench-ks-56bbbc8695-2jp2q to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "bench-ks-56bbbc8695-2jp2q.18eeaf574224cc9f",
+                "namespace": "bench",
+                "resourceVersion": "1120332",
+                "uid": "55e74c9b-e05e-49ee-8f23-f5a60e3e8198"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-2jp2q",
+                "namespace": "bench",
+                "resourceVersion": "1120328",
+                "uid": "9bc88c93-ec48-4e27-aa72-57f1ff2a7e89"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "bench-ks-56bbbc8695-2jp2q.18eeaf575e37758a",
+                "namespace": "bench",
+                "resourceVersion": "1120347",
+                "uid": "2a1398d8-b118-4681-9009-0472c6cdcbda"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-2jp2q",
+                "namespace": "bench",
+                "resourceVersion": "1120328",
+                "uid": "9bc88c93-ec48-4e27-aa72-57f1ff2a7e89"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "bench-ks-56bbbc8695-2jp2q.18eeaf57608d6525",
+                "namespace": "bench",
+                "resourceVersion": "1120350",
+                "uid": "004fb311-9f97-4fc3-b769-c02b9ab23c20"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-2jp2q",
+                "namespace": "bench",
+                "resourceVersion": "1120328",
+                "uid": "9bc88c93-ec48-4e27-aa72-57f1ff2a7e89"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "bench-ks-56bbbc8695-2jp2q.18eeaf57660e8492",
+                "namespace": "bench",
+                "resourceVersion": "1120359",
+                "uid": "0c8107c6-2a53-40dd-b69e-7d5542df64ba"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:27Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-6mb75",
+                "namespace": "bench",
+                "resourceVersion": "1121014",
+                "uid": "3b66c02a-ebf9-4a91-b978-1ce5f976da8c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:27Z",
+            "message": "Successfully assigned bench/bench-ks-56bbbc8695-6mb75 to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:27Z",
+                "name": "bench-ks-56bbbc8695-6mb75.18eeaf931266a75d",
+                "namespace": "bench",
+                "resourceVersion": "1121020",
+                "uid": "d0bbb64c-71e5-443c-b79a-5ac86353a485"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:28Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-6mb75",
+                "namespace": "bench",
+                "resourceVersion": "1121016",
+                "uid": "3b66c02a-ebf9-4a91-b978-1ce5f976da8c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:28Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:28Z",
+                "name": "bench-ks-56bbbc8695-6mb75.18eeaf93334f65be",
+                "namespace": "bench",
+                "resourceVersion": "1121025",
+                "uid": "73651bac-3973-4bd1-b970-b3aa674691d8"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:28Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-6mb75",
+                "namespace": "bench",
+                "resourceVersion": "1121016",
+                "uid": "3b66c02a-ebf9-4a91-b978-1ce5f976da8c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:28Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:28Z",
+                "name": "bench-ks-56bbbc8695-6mb75.18eeaf933538a229",
+                "namespace": "bench",
+                "resourceVersion": "1121027",
+                "uid": "3e79ce7e-1011-4d16-b0b8-5c63ed026a0d"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:28Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-6mb75",
+                "namespace": "bench",
+                "resourceVersion": "1121016",
+                "uid": "3b66c02a-ebf9-4a91-b978-1ce5f976da8c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:28Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:28Z",
+                "name": "bench-ks-56bbbc8695-6mb75.18eeaf933af21271",
+                "namespace": "bench",
+                "resourceVersion": "1121028",
+                "uid": "b39ada39-3c1b-4cc5-b028-250b46636cac"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:22:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-6mb75",
+                "namespace": "bench",
+                "resourceVersion": "1121016",
+                "uid": "3b66c02a-ebf9-4a91-b978-1ce5f976da8c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:22:58Z",
+            "message": "Stopping container bench-ks",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:22:58Z",
+                "name": "bench-ks-56bbbc8695-6mb75.18eeb025ea5579e3",
+                "namespace": "bench",
+                "resourceVersion": "1122395",
+                "uid": "6d9e6031-1408-4386-9182-3e86c49a8480"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-h8dpm",
+                "namespace": "bench",
+                "resourceVersion": "1120759",
+                "uid": "9d22d965-f734-48ed-891f-63d931f152ce"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "Successfully assigned bench/bench-ks-56bbbc8695-h8dpm to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks-56bbbc8695-h8dpm.18eeaf818a7619af",
+                "namespace": "bench",
+                "resourceVersion": "1120764",
+                "uid": "a10dfd61-31fd-4678-9180-e4d139a6c80a"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-h8dpm",
+                "namespace": "bench",
+                "resourceVersion": "1120761",
+                "uid": "9d22d965-f734-48ed-891f-63d931f152ce"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks-56bbbc8695-h8dpm.18eeaf81a66e5193",
+                "namespace": "bench",
+                "resourceVersion": "1120769",
+                "uid": "89093092-c108-4480-87c9-fc45153015ed"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-h8dpm",
+                "namespace": "bench",
+                "resourceVersion": "1120761",
+                "uid": "9d22d965-f734-48ed-891f-63d931f152ce"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks-56bbbc8695-h8dpm.18eeaf81a87a7bbf",
+                "namespace": "bench",
+                "resourceVersion": "1120771",
+                "uid": "2ec5d94b-ab45-494d-8fb0-67a5a32edcdf"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-h8dpm",
+                "namespace": "bench",
+                "resourceVersion": "1120761",
+                "uid": "9d22d965-f734-48ed-891f-63d931f152ce"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks-56bbbc8695-h8dpm.18eeaf81aed29f4b",
+                "namespace": "bench",
+                "resourceVersion": "1120772",
+                "uid": "8530fce2-7766-4f23-bcb1-daf6f64345da"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-l7v7z",
+                "namespace": "bench",
+                "resourceVersion": "1120855",
+                "uid": "47972c8e-ea78-4b28-a94d-3a7148f14de1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "Successfully assigned bench/bench-ks-56bbbc8695-l7v7z to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks-56bbbc8695-l7v7z.18eeaf888a66e002",
+                "namespace": "bench",
+                "resourceVersion": "1120860",
+                "uid": "1899a09a-ddb5-4798-a641-96aa5c00a8e1"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-l7v7z",
+                "namespace": "bench",
+                "resourceVersion": "1120858",
+                "uid": "47972c8e-ea78-4b28-a94d-3a7148f14de1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks-56bbbc8695-l7v7z.18eeaf88a6fcfcbf",
+                "namespace": "bench",
+                "resourceVersion": "1120866",
+                "uid": "4c4d70d6-866e-455e-90f6-50d9d064efa4"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-l7v7z",
+                "namespace": "bench",
+                "resourceVersion": "1120858",
+                "uid": "47972c8e-ea78-4b28-a94d-3a7148f14de1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks-56bbbc8695-l7v7z.18eeaf88a8eabdc2",
+                "namespace": "bench",
+                "resourceVersion": "1120867",
+                "uid": "9bc1682e-cde3-4647-a5b3-bb0f264e1e00"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-l7v7z",
+                "namespace": "bench",
+                "resourceVersion": "1120858",
+                "uid": "47972c8e-ea78-4b28-a94d-3a7148f14de1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks-56bbbc8695-l7v7z.18eeaf88af7da75c",
+                "namespace": "bench",
+                "resourceVersion": "1120868",
+                "uid": "efba3243-0f02-4c90-a827-347aa42207ea"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:24:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-l7v7z",
+                "namespace": "bench",
+                "resourceVersion": "1120858",
+                "uid": "47972c8e-ea78-4b28-a94d-3a7148f14de1"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:24:58Z",
+            "message": "Stopping container bench-ks",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:24:58Z",
+                "name": "bench-ks-56bbbc8695-l7v7z.18eeb041e53a458a",
+                "namespace": "bench",
+                "resourceVersion": "1122665",
+                "uid": "b27d73aa-5640-4962-8154-7cc9e348b7fd"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:12Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-tb8zh",
+                "namespace": "bench",
+                "resourceVersion": "1120951",
+                "uid": "694fafff-9590-4687-a20d-54f76a337206"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:12Z",
+            "message": "Successfully assigned bench/bench-ks-56bbbc8695-tb8zh to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:12Z",
+                "name": "bench-ks-56bbbc8695-tb8zh.18eeaf8f8f7b4163",
+                "namespace": "bench",
+                "resourceVersion": "1120956",
+                "uid": "3070de0a-19f2-4f9e-91e1-41315d8920fc"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:12Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-tb8zh",
+                "namespace": "bench",
+                "resourceVersion": "1120954",
+                "uid": "694fafff-9590-4687-a20d-54f76a337206"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:12Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:12Z",
+                "name": "bench-ks-56bbbc8695-tb8zh.18eeaf8fac6b836d",
+                "namespace": "bench",
+                "resourceVersion": "1120961",
+                "uid": "91c77ae2-6644-48be-a24f-f5fc197b1ad0"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:13Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-tb8zh",
+                "namespace": "bench",
+                "resourceVersion": "1120954",
+                "uid": "694fafff-9590-4687-a20d-54f76a337206"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:13Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:13Z",
+                "name": "bench-ks-56bbbc8695-tb8zh.18eeaf8fae55eff2",
+                "namespace": "bench",
+                "resourceVersion": "1120963",
+                "uid": "c58b0452-4da1-474a-904b-de4461c862a7"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:13Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-tb8zh",
+                "namespace": "bench",
+                "resourceVersion": "1120954",
+                "uid": "694fafff-9590-4687-a20d-54f76a337206"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:13Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:13Z",
+                "name": "bench-ks-56bbbc8695-tb8zh.18eeaf8fb363c93e",
+                "namespace": "bench",
+                "resourceVersion": "1120964",
+                "uid": "5ee92eca-5bda-456d-b38e-323cbc3ef0e2"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:26:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{bench-ks}",
+                "kind": "Pod",
+                "name": "bench-ks-56bbbc8695-tb8zh",
+                "namespace": "bench",
+                "resourceVersion": "1120954",
+                "uid": "694fafff-9590-4687-a20d-54f76a337206"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:26:58Z",
+            "message": "Stopping container bench-ks",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:26:58Z",
+                "name": "bench-ks-56bbbc8695-tb8zh.18eeb05de0d0cca3",
+                "namespace": "bench",
+                "resourceVersion": "1122936",
+                "uid": "bf08f890-7c5c-4c9c-9c74-cb47f517eef7"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1120308",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Created pod: bench-ks-56bbbc8695-2jp2q",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "bench-ks-56bbbc8695.18eeaf57412d09ee",
+                "namespace": "bench",
+                "resourceVersion": "1120326",
+                "uid": "b4ce14f5-ad95-4c1f-ac2b-68846139d3b6"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1120755",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "Created pod: bench-ks-56bbbc8695-h8dpm",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks-56bbbc8695.18eeaf8189fb64a8",
+                "namespace": "bench",
+                "resourceVersion": "1120760",
+                "uid": "e025fb8f-bdbd-4b19-935b-5e4c2a47f9b9"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1120851",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "Created pod: bench-ks-56bbbc8695-l7v7z",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks-56bbbc8695.18eeaf8889d596cc",
+                "namespace": "bench",
+                "resourceVersion": "1120857",
+                "uid": "015eb823-5cb8-4033-aa65-1302b0b6cf93"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:12Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1120945",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:12Z",
+            "message": "Created pod: bench-ks-56bbbc8695-tb8zh",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:12Z",
+                "name": "bench-ks-56bbbc8695.18eeaf8f8efa8bd1",
+                "namespace": "bench",
+                "resourceVersion": "1120953",
+                "uid": "7d145e69-a9d0-4c74-85cb-056f249f3732"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:27Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1121011",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:27Z",
+            "message": "Created pod: bench-ks-56bbbc8695-6mb75",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:27Z",
+                "name": "bench-ks-56bbbc8695.18eeaf93120413d2",
+                "namespace": "bench",
+                "resourceVersion": "1121017",
+                "uid": "856bd9ec-f85a-4518-b084-406bff0046a6"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:22:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1122387",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:22:58Z",
+            "message": "Deleted pod: bench-ks-56bbbc8695-6mb75",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:22:58Z",
+                "name": "bench-ks-56bbbc8695.18eeb025ea44cf8b",
+                "namespace": "bench",
+                "resourceVersion": "1122394",
+                "uid": "bc2d44aa-1d6d-48e4-8080-93540d336671"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:24:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1122659",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:24:58Z",
+            "message": "Deleted pod: bench-ks-56bbbc8695-l7v7z",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:24:58Z",
+                "name": "bench-ks-56bbbc8695.18eeb041e526065c",
+                "namespace": "bench",
+                "resourceVersion": "1122664",
+                "uid": "c8edcb3a-369e-4764-8280-2cb495d672a5"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:26:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "bench-ks-56bbbc8695",
+                "namespace": "bench",
+                "resourceVersion": "1122928",
+                "uid": "8ebefbb5-6081-4207-8ca9-572babd7150c"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:26:58Z",
+            "message": "Deleted pod: bench-ks-56bbbc8695-tb8zh",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:26:58Z",
+                "name": "bench-ks-56bbbc8695.18eeb05de0bf41cb",
+                "namespace": "bench",
+                "resourceVersion": "1122933",
+                "uid": "d55e3e6c-f0fa-488e-a28e-22954dbbe28f"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120303",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Scaled up replica set bench-ks-56bbbc8695 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "bench-ks.18eeaf57406aed8b",
+                "namespace": "bench",
+                "resourceVersion": "1120316",
+                "uid": "198c783f-a405-461a-b8c9-9b6f34ea2421"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:21Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120390",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:21Z",
+            "message": "app available: 1/1 replicas ready",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:21Z",
+                "name": "bench-ks.18eeaf59dae6b395",
+                "namespace": "bench",
+                "resourceVersion": "1120391",
+                "uid": "4e47b408-1c1c-4df4-af6d-8c07594bd13e"
+            },
+            "reason": "KubeStasisReconcile",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120750",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "ScaleUp: 1 -\u003e 2 (load above targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks.18eeaf81881deced",
+                "namespace": "bench",
+                "resourceVersion": "1120752",
+                "uid": "3dae8fb7-0b42-45dc-a465-c565c28a2670"
+            },
+            "reason": "KubeStasisScaleUp",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:12Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120754",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:12Z",
+            "message": "Scaled up replica set bench-ks-56bbbc8695 from 1 to 2",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:12Z",
+                "name": "bench-ks.18eeaf818982c51f",
+                "namespace": "bench",
+                "resourceVersion": "1120757",
+                "uid": "62b52e4e-3c36-4392-8336-fea31c9b6f62"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:23Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120803",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:23Z",
+            "message": "app available: 2/2 replicas ready",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:23Z",
+                "name": "bench-ks.18eeaf841ca26269",
+                "namespace": "bench",
+                "resourceVersion": "1120804",
+                "uid": "320bba84-cade-48f4-89f2-9b993bc2ff36"
+            },
+            "reason": "KubeStasisReconcile",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120846",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "ScaleUp: 2 -\u003e 3 (load above targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks.18eeaf8887bf0e9b",
+                "namespace": "bench",
+                "resourceVersion": "1120849",
+                "uid": "261c03dd-a146-4792-b7af-8f0161d9105d"
+            },
+            "reason": "KubeStasisScaleUp",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:42Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120850",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:42Z",
+            "message": "Scaled up replica set bench-ks-56bbbc8695 from 2 to 3",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:42Z",
+                "name": "bench-ks.18eeaf88893b69d3",
+                "namespace": "bench",
+                "resourceVersion": "1120853",
+                "uid": "40e20690-3bcf-4c70-bd5a-d82f5382968a"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:11:53Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120899",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:11:53Z",
+            "message": "app available: 3/3 replicas ready",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:11:53Z",
+                "name": "bench-ks.18eeaf8b1da4ac23",
+                "namespace": "bench",
+                "resourceVersion": "1120900",
+                "uid": "8d036ed1-f6c3-44ad-9d3d-3fd913f065df"
+            },
+            "reason": "KubeStasisReconcile",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:12Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120939",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:12Z",
+            "message": "ScaleUp: 3 -\u003e 4 (load above targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:12Z",
+                "name": "bench-ks.18eeaf8f8b3a75f2",
+                "namespace": "bench",
+                "resourceVersion": "1120941",
+                "uid": "4ae3b9b4-f73a-4412-b4f1-4f8b0a0aecef"
+            },
+            "reason": "KubeStasisScaleUp",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:12Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120943",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:12Z",
+            "message": "Scaled up replica set bench-ks-56bbbc8695 from 3 to 4",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:12Z",
+                "name": "bench-ks.18eeaf8f8d9c026c",
+                "namespace": "bench",
+                "resourceVersion": "1120946",
+                "uid": "bff03c26-b8fc-436d-8321-7f9085642b21"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:23Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120996",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:23Z",
+            "message": "app available: 4/4 replicas ready",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:23Z",
+                "name": "bench-ks.18eeaf92205b6698",
+                "namespace": "bench",
+                "resourceVersion": "1120997",
+                "uid": "944c6fe6-993a-4f4c-9665-58c308c400ed"
+            },
+            "reason": "KubeStasisReconcile",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:27Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1121006",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:27Z",
+            "message": "ScaleUp: 4 -\u003e 5 (load above targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:27Z",
+                "name": "bench-ks.18eeaf930feb03cc",
+                "namespace": "bench",
+                "resourceVersion": "1121008",
+                "uid": "8863e76b-1b1f-48a5-8f95-c74366e32bf5"
+            },
+            "reason": "KubeStasisScaleUp",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:27Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1121010",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:27Z",
+            "message": "Scaled up replica set bench-ks-56bbbc8695 from 4 to 5",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:27Z",
+                "name": "bench-ks.18eeaf931192d9b2",
+                "namespace": "bench",
+                "resourceVersion": "1121013",
+                "uid": "ed6e09fb-dbdd-4979-91e1-3898ad0cead9"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:12:38Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1121058",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:12:38Z",
+            "message": "app available: 5/5 replicas ready",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:12:38Z",
+                "name": "bench-ks.18eeaf959f36d4b2",
+                "namespace": "bench",
+                "resourceVersion": "1121059",
+                "uid": "0646fa53-fd92-4594-9e54-1f9a589888cd"
+            },
+            "reason": "KubeStasisReconcile",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:22:58Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1122382",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:22:58Z",
+            "message": "ScaleDown: 5 -\u003e 4 (load below targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:22:58Z",
+                "name": "bench-ks.18eeb025e89e3c80",
+                "namespace": "bench",
+                "resourceVersion": "1122385",
+                "uid": "40b7195a-548a-493f-a19d-48188518a715"
+            },
+            "reason": "KubeStasisScaleDown",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:22:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1122386",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:22:58Z",
+            "message": "Scaled down replica set bench-ks-56bbbc8695 from 5 to 4",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:22:58Z",
+                "name": "bench-ks.18eeb025e9e8a2e1",
+                "namespace": "bench",
+                "resourceVersion": "1122389",
+                "uid": "8285ec3f-8e4b-43ba-a053-a4169fc63980"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:24:58Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1122654",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:24:58Z",
+            "message": "ScaleDown: 4 -\u003e 3 (load below targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:24:58Z",
+                "name": "bench-ks.18eeb041e35ee68d",
+                "namespace": "bench",
+                "resourceVersion": "1122657",
+                "uid": "c96c7da5-65ee-4f21-bab2-e9fa4a2027cf"
+            },
+            "reason": "KubeStasisScaleDown",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:24:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1122658",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:24:58Z",
+            "message": "Scaled down replica set bench-ks-56bbbc8695 from 4 to 3",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:24:58Z",
+                "name": "bench-ks.18eeb041e484a922",
+                "namespace": "bench",
+                "resourceVersion": "1122661",
+                "uid": "3e15abfd-6821-48a7-8cf8-1c5bc6b6044f"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:26:58Z",
+            "involvedObject": {
+                "apiVersion": "kubestasis.io/v1alpha1",
+                "kind": "App",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1122923",
+                "uid": "9508c049-d475-4a9c-9d90-9704ea190b4f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:26:58Z",
+            "message": "ScaleDown: 3 -\u003e 2 (load below targets)",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:26:58Z",
+                "name": "bench-ks.18eeb05ddef99bc2",
+                "namespace": "bench",
+                "resourceVersion": "1122926",
+                "uid": "8941328e-8c60-412e-b8b1-b1d8717abe0c"
+            },
+            "reason": "KubeStasisScaleDown",
+            "reportingComponent": "kubestasis",
+            "reportingInstance": "",
+            "source": {
+                "component": "kubestasis"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:26:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "bench-ks",
+                "namespace": "bench",
+                "resourceVersion": "1122927",
+                "uid": "7ca75ece-cc06-4903-86ba-fff30b358a69"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:26:58Z",
+            "message": "Scaled down replica set bench-ks-56bbbc8695 from 3 to 2",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:26:58Z",
+                "name": "bench-ks.18eeb05de043b513",
+                "namespace": "bench",
+                "resourceVersion": "1122929",
+                "uid": "22b155f8-f04c-4afe-a4ca-20ea7ae0d9e3"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:10:37Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb",
+                "namespace": "bench",
+                "resourceVersion": "1120663",
+                "uid": "9b2d90d5-183c-4320-a66d-f1615269b976"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:10:37Z",
+            "message": "Successfully assigned bench/loadgen-burst-ks-c8776cd75-fmkzb to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:10:37Z",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb.18eeaf79736e296b",
+                "namespace": "bench",
+                "resourceVersion": "1120668",
+                "uid": "00f80aea-2ee0-4d40-ba59-9b1e1e1d7a83"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:10:38Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb",
+                "namespace": "bench",
+                "resourceVersion": "1120666",
+                "uid": "9b2d90d5-183c-4320-a66d-f1615269b976"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:10:38Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:10:38Z",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb.18eeaf7990139ae7",
+                "namespace": "bench",
+                "resourceVersion": "1120675",
+                "uid": "3731c5e1-6c08-463f-a85f-0a8a40ee647c"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:10:38Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb",
+                "namespace": "bench",
+                "resourceVersion": "1120666",
+                "uid": "9b2d90d5-183c-4320-a66d-f1615269b976"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:10:38Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:10:38Z",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb.18eeaf7991cbb2da",
+                "namespace": "bench",
+                "resourceVersion": "1120677",
+                "uid": "cc571a64-b3e1-4f2c-9901-ef6170418155"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:10:38Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb",
+                "namespace": "bench",
+                "resourceVersion": "1120666",
+                "uid": "9b2d90d5-183c-4320-a66d-f1615269b976"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:10:38Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:10:38Z",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb.18eeaf7996896e77",
+                "namespace": "bench",
+                "resourceVersion": "1120678",
+                "uid": "d6f88990-c6eb-434f-88a3-c29f2aac07a8"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:14:37Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb",
+                "namespace": "bench",
+                "resourceVersion": "1120666",
+                "uid": "9b2d90d5-183c-4320-a66d-f1615269b976"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:14:37Z",
+            "message": "Stopping container loadgen",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:14:37Z",
+                "name": "loadgen-burst-ks-c8776cd75-fmkzb.18eeafb14f153f80",
+                "namespace": "bench",
+                "resourceVersion": "1121316",
+                "uid": "128e40f1-5f65-455b-8693-e6c5e5511f9c"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:16:37Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng",
+                "namespace": "bench",
+                "resourceVersion": "1121578",
+                "uid": "56bf3047-3c64-4737-b94c-b3bd8e238c9e"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:16:37Z",
+            "message": "Successfully assigned bench/loadgen-burst-ks-c8776cd75-ln9ng to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:16:37Z",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng.18eeafcd40b09fad",
+                "namespace": "bench",
+                "resourceVersion": "1121584",
+                "uid": "95a54f8b-b103-408c-9d70-a2e8540d1bf9"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:16:37Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng",
+                "namespace": "bench",
+                "resourceVersion": "1121581",
+                "uid": "56bf3047-3c64-4737-b94c-b3bd8e238c9e"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:16:37Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:16:37Z",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng.18eeafcd5f58d65a",
+                "namespace": "bench",
+                "resourceVersion": "1121588",
+                "uid": "d9396a98-5d47-43e1-9de2-9a5e3d4d418d"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:16:38Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng",
+                "namespace": "bench",
+                "resourceVersion": "1121581",
+                "uid": "56bf3047-3c64-4737-b94c-b3bd8e238c9e"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:16:38Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:16:38Z",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng.18eeafcd613daec3",
+                "namespace": "bench",
+                "resourceVersion": "1121590",
+                "uid": "b2e8dd9a-df91-4b1f-80fb-f1a2ee821b6f"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:16:38Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng",
+                "namespace": "bench",
+                "resourceVersion": "1121581",
+                "uid": "56bf3047-3c64-4737-b94c-b3bd8e238c9e"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:16:38Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:16:38Z",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng.18eeafcd66f079de",
+                "namespace": "bench",
+                "resourceVersion": "1121592",
+                "uid": "6d87b5c9-8dc3-445e-a227-415d7300785e"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:18:37Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng",
+                "namespace": "bench",
+                "resourceVersion": "1121581",
+                "uid": "56bf3047-3c64-4737-b94c-b3bd8e238c9e"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:18:37Z",
+            "message": "Stopping container loadgen",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:18:37Z",
+                "name": "loadgen-burst-ks-c8776cd75-ln9ng.18eeafe928885dcd",
+                "namespace": "bench",
+                "resourceVersion": "1121841",
+                "uid": "7b9d607d-32ea-4328-93c1-accb17effeaa"
+            },
+            "reason": "Killing",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:10:37Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "loadgen-burst-ks-c8776cd75",
+                "namespace": "bench",
+                "resourceVersion": "1120660",
+                "uid": "7ada19a7-9dca-4d4e-b4c9-9b9141fcc39b"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:10:37Z",
+            "message": "Created pod: loadgen-burst-ks-c8776cd75-fmkzb",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:10:37Z",
+                "name": "loadgen-burst-ks-c8776cd75.18eeaf79730260eb",
+                "namespace": "bench",
+                "resourceVersion": "1120664",
+                "uid": "ad7b506a-16e3-4271-bfea-deebe35fb868"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:14:37Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "loadgen-burst-ks-c8776cd75",
+                "namespace": "bench",
+                "resourceVersion": "1121311",
+                "uid": "7ada19a7-9dca-4d4e-b4c9-9b9141fcc39b"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:14:37Z",
+            "message": "Deleted pod: loadgen-burst-ks-c8776cd75-fmkzb",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:14:37Z",
+                "name": "loadgen-burst-ks-c8776cd75.18eeafb14f02c52a",
+                "namespace": "bench",
+                "resourceVersion": "1121315",
+                "uid": "6d376d4e-9838-46a7-8c3b-5dfb15bab0ad"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:16:37Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "loadgen-burst-ks-c8776cd75",
+                "namespace": "bench",
+                "resourceVersion": "1121576",
+                "uid": "7ada19a7-9dca-4d4e-b4c9-9b9141fcc39b"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:16:37Z",
+            "message": "Created pod: loadgen-burst-ks-c8776cd75-ln9ng",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:16:37Z",
+                "name": "loadgen-burst-ks-c8776cd75.18eeafcd4052d6e8",
+                "namespace": "bench",
+                "resourceVersion": "1121580",
+                "uid": "d5f0d13d-220d-4321-a74c-7e6c2c505001"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:18:37Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "loadgen-burst-ks-c8776cd75",
+                "namespace": "bench",
+                "resourceVersion": "1121835",
+                "uid": "7ada19a7-9dca-4d4e-b4c9-9b9141fcc39b"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:18:37Z",
+            "message": "Deleted pod: loadgen-burst-ks-c8776cd75-ln9ng",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:18:37Z",
+                "name": "loadgen-burst-ks-c8776cd75.18eeafe928758bab",
+                "namespace": "bench",
+                "resourceVersion": "1121839",
+                "uid": "c2bc08ff-cd5d-4e59-b82d-a5698349c14c"
+            },
+            "reason": "SuccessfulDelete",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 2,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:10:37Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "loadgen-burst-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120659",
+                "uid": "408d8023-82e1-47a2-af60-1bc9af12edc6"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:16:37Z",
+            "message": "Scaled up replica set loadgen-burst-ks-c8776cd75 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:10:37Z",
+                "name": "loadgen-burst-ks.18eeaf79727f3a45",
+                "namespace": "bench",
+                "resourceVersion": "1121579",
+                "uid": "8cebb7ab-ff21-4b15-bd1d-97519e6f578e"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 2,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:14:37Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "loadgen-burst-ks",
+                "namespace": "bench",
+                "resourceVersion": "1121307",
+                "uid": "408d8023-82e1-47a2-af60-1bc9af12edc6"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:18:37Z",
+            "message": "Scaled down replica set loadgen-burst-ks-c8776cd75 from 1 to 0",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:14:37Z",
+                "name": "loadgen-burst-ks.18eeafb14e894d24",
+                "namespace": "bench",
+                "resourceVersion": "1121838",
+                "uid": "ce059c79-4796-4458-b7a6-0fe892df574a"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml",
+                "namespace": "bench",
+                "resourceVersion": "1120306",
+                "uid": "92b205ed-fbd3-4e28-ab76-4f3f058d00aa"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Successfully assigned bench/loadgen-steady-ks-64cddf4b74-r4xml to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml.18eeaf57412b4f48",
+                "namespace": "bench",
+                "resourceVersion": "1120325",
+                "uid": "07e22f14-9aa8-42a9-9586-1c7f389467ab"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml",
+                "namespace": "bench",
+                "resourceVersion": "1120315",
+                "uid": "92b205ed-fbd3-4e28-ab76-4f3f058d00aa"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container image \"kubestasis-demoapp:v2-telemetry\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml.18eeaf575d156893",
+                "namespace": "bench",
+                "resourceVersion": "1120345",
+                "uid": "d567f53f-68b0-4b47-91d6-91458f0461e9"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml",
+                "namespace": "bench",
+                "resourceVersion": "1120315",
+                "uid": "92b205ed-fbd3-4e28-ab76-4f3f058d00aa"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml.18eeaf575f1f1781",
+                "namespace": "bench",
+                "resourceVersion": "1120349",
+                "uid": "30f16c29-86a7-49a8-a0d0-811314f974c2"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{loadgen}",
+                "kind": "Pod",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml",
+                "namespace": "bench",
+                "resourceVersion": "1120315",
+                "uid": "92b205ed-fbd3-4e28-ab76-4f3f058d00aa"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "loadgen-steady-ks-64cddf4b74-r4xml.18eeaf5765408f7e",
+                "namespace": "bench",
+                "resourceVersion": "1120357",
+                "uid": "7707bbfc-34af-4088-806f-2358ef3a9fd2"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "loadgen-steady-ks-64cddf4b74",
+                "namespace": "bench",
+                "resourceVersion": "1120304",
+                "uid": "59ec1d17-53f1-481b-a331-c49586583ea4"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Created pod: loadgen-steady-ks-64cddf4b74-r4xml",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "loadgen-steady-ks-64cddf4b74.18eeaf574069fde7",
+                "namespace": "bench",
+                "resourceVersion": "1120314",
+                "uid": "b0151871-8117-45be-b926-5bde9261121d"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "loadgen-steady-ks",
+                "namespace": "bench",
+                "resourceVersion": "1120302",
+                "uid": "144583b0-cc6b-4fb5-adf3-6774f9ea9158"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Scaled up replica set loadgen-steady-ks-64cddf4b74 from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "loadgen-steady-ks.18eeaf573fed4488",
+                "namespace": "bench",
+                "resourceVersion": "1120305",
+                "uid": "84028703-bed9-4fac-a9a3-bdc56d86125c"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "prometheus-659fc894dd-4lfs9",
+                "namespace": "bench",
+                "resourceVersion": "1120288",
+                "uid": "fc9c470f-553d-426a-b52d-ba310c5e249f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Successfully assigned bench/prometheus-659fc894dd-4lfs9 to desktop-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "prometheus-659fc894dd-4lfs9.18eeaf573debb415",
+                "namespace": "bench",
+                "resourceVersion": "1120298",
+                "uid": "894230c0-c927-46e7-9295-6a6834b425b2"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{prometheus}",
+                "kind": "Pod",
+                "name": "prometheus-659fc894dd-4lfs9",
+                "namespace": "bench",
+                "resourceVersion": "1120292",
+                "uid": "fc9c470f-553d-426a-b52d-ba310c5e249f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container image \"prom/prometheus:v2.54.1\" already present on machine and can be accessed by the pod",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "prometheus-659fc894dd-4lfs9.18eeaf575a35bb41",
+                "namespace": "bench",
+                "resourceVersion": "1120342",
+                "uid": "f220d007-bf6f-436f-8be1-d776c7c2c5d0"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{prometheus}",
+                "kind": "Pod",
+                "name": "prometheus-659fc894dd-4lfs9",
+                "namespace": "bench",
+                "resourceVersion": "1120292",
+                "uid": "fc9c470f-553d-426a-b52d-ba310c5e249f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container created",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "prometheus-659fc894dd-4lfs9.18eeaf575c799713",
+                "namespace": "bench",
+                "resourceVersion": "1120344",
+                "uid": "e2a193fc-b74d-4ba9-9768-87e96748f251"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:11Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{prometheus}",
+                "kind": "Pod",
+                "name": "prometheus-659fc894dd-4lfs9",
+                "namespace": "bench",
+                "resourceVersion": "1120292",
+                "uid": "fc9c470f-553d-426a-b52d-ba310c5e249f"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:11Z",
+            "message": "Container started",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:11Z",
+                "name": "prometheus-659fc894dd-4lfs9.18eeaf5762dd21f1",
+                "namespace": "bench",
+                "resourceVersion": "1120351",
+                "uid": "47be9b4f-6b41-44c2-af5b-ede038d711f0"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "desktop-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "desktop-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "prometheus-659fc894dd",
+                "namespace": "bench",
+                "resourceVersion": "1120284",
+                "uid": "4fa0439f-96d8-4890-834c-61c7615bf004"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Created pod: prometheus-659fc894dd-4lfs9",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "prometheus-659fc894dd.18eeaf573d5aa30f",
+                "namespace": "bench",
+                "resourceVersion": "1120291",
+                "uid": "8a296ef1-9148-4fb6-91a2-03ce565349fa"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-06T14:08:10Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "prometheus",
+                "namespace": "bench",
+                "resourceVersion": "1120283",
+                "uid": "b7a17783-4686-4f36-a566-52fa81103735"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-06T14:08:10Z",
+            "message": "Scaled up replica set prometheus-659fc894dd from 0 to 1",
+            "metadata": {
+                "creationTimestamp": "2026-12-06T14:08:10Z",
+                "name": "prometheus.18eeaf573cce83ae",
+                "namespace": "bench",
+                "resourceVersion": "1120287",
+                "uid": "f3c175bb-e9db-4826-a54c-abe1f0493454"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

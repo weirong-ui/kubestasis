@@ -198,3 +198,4 @@ bash hack/benchmark.sh --arm hpa --run-id A1 --pair 1 --telemetry \
 |---|---|---|
 | 2026-12-05 | 初版入库，首轮采集前 | 判定线、统计段、补轮规则与 9 条判废全部先于数据锁定；配套工具链（统计段口径、`--window`、分析脚本自测）同批入库 |
 | 2026-12-05 | 入库 commit `9e9c768`（首轮采集前），与配套工具链同批推送 | §12 append-only 记下判定线的锁定凭证；扫描轮次尚未采集，判定线此后不得改动 |
+| 2026-12-06 | 执行完毕：18 轮起 + 按 §8 机械补 10 轮 = 28 轮（5 档各 5 轮 KS + 3 轮 HPA 锚点），全 VALID、9 条判废零触发；结果见 [stabilization-sweep-results.md](stabilization-sweep-results.md) | §12 append-only 记下执行事实。**判定线、统计段口径、补轮规则与 9 条判废一字未动**；采集期间只按 §7 规则 7 字面修正 `sweep_analyze.py` #7 对零失败轮的误判（不改判废口径、不动已采数据），并给 `--selftest` 补零失败轮用例 |
