@@ -1,7 +1,7 @@
 # KubeStasis 实现状态（真实账本）
 
 > 本文件是**唯一可信的能力清单**。README 的一切对外描述以此为准，每完成一项就把状态改掉。
-> 最后更新：2026-12-06（稳定窗口扫描 28 轮执行完毕，判定线与统计段一字未动；结果见 [stabilization-sweep-results.md](benchmark/stabilization-sweep-results.md)：副本-分钟随窗口单调上升、窗口内失败数不单调且被零膨胀主导，两项机械比对都「有可测影响」但都不是显著或因果，默认 60s 维持并标注未校准。D2a 11 轮与判定线一字未动）
+> 最后更新：2026-12-07（controller-runtime PR 讨论后的口径收口：修掉 `statusPatch` 零值 decision 让非伸缩路径每轮刷新 `lastScalingAt` 的 bug、删掉 pre-write 与 `updateStatus` 的双写；run4 连跳统一降级为「观察到、归因未证实、D2a 11 轮与 pilot 3 轮未复现」，去掉「已验证的竞态修复」「必先到 cache」等措辞。12-06 稳定窗口扫描 28 轮结论不变，默认 60s 维持并标注未校准。D2a 11 轮、pilot 3 轮、扫描 28 轮与各自判定线一字未动）
 > 验收口径：代码能在干净集群上 `deploy → apply App → Available`，且有可复现的证据。
 > ⚠️ 项目原名 KubeSentry，2026-11-03 更名 KubeStasis；CRD group 于 2026-11-04 由 `apps.sentry.io` 改为 `kubestasis.io`（不再沿用第三方商标）。
 
@@ -23,7 +23,7 @@
 | `go build ./...` | ✅ | 通过（Go 1.27.3 本机，module `go 1.22.0`；k8s v0.31.1 / controller-runtime v0.19.0） |
 | `go vet ./...` | ✅ | 无输出 |
 | `gofmt -l` | ✅ | 无未格式化文件 |
-| `go test ./...` | ✅ | **149 个用例**全绿（scaler 66 + controller 16 + healer 25 + webhook 24 + miniinformer 15 + metrics 3，含子测试）；另有 `test/envtest/` 4 条控制循环链路在 CI `envtest` job 用真实 apiserver 跑 |
+| `go test ./...` | ✅ | **151 个用例**全绿（scaler 66 + controller 18 + healer 25 + webhook 24 + miniinformer 15 + metrics 3，含子测试）；另有 `test/envtest/` 4 条控制循环链路在 CI `envtest` job 用真实 apiserver 跑 |
 | 部署链路 | ✅ | Docker Desktop k8s v1.36.1：`kubectl apply` CRD+RBAC+Manager → 控制器 Pod `1/1 Running` |
 | 创建资源 | ✅ | `deployment.apps/sample 2/2`、`service/sample ClusterIP 80/TCP`、`endpoints 10.244.0.9,10.244.0.10` |
 | 状态真实性 | ✅ | `NAME sample PHASE Stable READY 2 DESIRED 2`；`status.conditions` 出现 `Available=True / Progressing=False` |
@@ -58,10 +58,10 @@
 | mini-Informer | ✅ 已实现 | `pkg/miniinformer/`：手写 ListWatch → DeltaFIFO（按键压缩去重）→ Store → Handler + 控制器侧 WorkQueue（幂等+不漏），泛型实现约 400 行，11 个用例含断线重列；与 client-go 的取舍差异逐条写在包注释与 [README](../pkg/miniinformer/README.md) |
 | 镜像签名与准入策略 | ✅ 已实现 | CI image job 用 cosign keyless 签 GHCR digest（GitHub OIDC → Fulcio → Rekor）并签完自验；`policies/kyverno-kubestasis.yaml`：禁 latest/无 tag + kubestasis-system 强制验签。CKS 考点变成可展示证据 |
 | 就绪/存活探针 | ✅ 已实现 | `spec.readiness` / `spec.liveness`（`HTTPGet`/`TCPSocket`，path/period/timeout/initialDelay/failureThreshold 可配）。**readiness 省略时默认注入 TCPSocket 探针（端口取 spec.port）**——托管应用默认具备"端口能连上才算就绪"的语义；liveness 只在显式声明时注入（存活探针杀进程的代价比就绪探针高，不敢默认猜）。webhook 校验 HTTP path 必须以 `/` 开头、TCP 配 path 只警告不阻断。真集群验证：显式 HTTPGet 注入正确、Pod Ready、无 Unhealthy 事件 |
-| 缩容稳定窗口 | ✅ 已实现 | `scaling.scaleDownStabilizationSeconds`（默认 60s，0 关闭）+ `status.belowTargetSince`：信号需持续低于目标满窗口才允许缩容，任一信号高于目标的采样立即重置计时。补的是压测 run5 抓到的误缩容缺口（突发起点 4→3→13s 又扩回 5）。真集群验证：3 副本零流量下，窗口期内纹丝不动，到点后**单步** 3→2（不连跳——status 先于 spec 写入的竞态修复同时被验证） |
+| 缩容稳定窗口 | ✅ 已实现 | `scaling.scaleDownStabilizationSeconds`（默认 60s，0 关闭）+ `status.belowTargetSince`：信号需持续低于目标满窗口才允许缩容，任一信号高于目标的采样立即重置计时。补的是压测 run5 抓到的误缩容缺口（突发起点 4→3→13s 又扩回 5）。真集群验证：3 副本零流量下，窗口期内纹丝不动，到点后**单步** 3→2（这一轮没连跳；run4 的连跳归因未证实，D2a 11 轮与 pilot 3 轮都没复现，见 [d2a-results.md](benchmark/d2a-results.md)） |
 | 伸缩决策指标导出 | ✅ 已实现 | `internal/metrics/`：`kubestasis_scaling_decisions_total{namespace,app,action,reason}`（reason 用固定枚举 ReasonCode，不是自由文本——防 label 基数爆炸）+ `desired/current/signal_replicas` 三个 gauge；App 删除时 `Forget` 清理防残留。真集群验证：4 个指标全部出现在 `/metrics` 端点，含一条 `ScaleDown` 决策记录 |
 | Helm Chart | ✅ 已实现 | `charts/kubestasis`（0.1.1）：CRD 放 `crds/`、SA/RBAC/Deployment/metrics Service/webhook 全模板化；webhook 证书二选一——默认 `helm genSelfSignedCert` 渲染期生成（零外部依赖），或 `--set webhook.certManager.enabled=true` 走 cert-manager；`helm lint` + `template` + server-side dry-run + 真集群 `upgrade --install`（p9 镜像）+ 滚动升级全部验证。注意事项与 values 说明见 [charts/kubestasis/README.md](../charts/kubestasis/README.md) |
-| 单元测试 | ✅ 149 用例 | scaler 66 + controller 16 + healer 25 + webhook 24 + miniinformer 15 + metrics 3（用 `--- PASS` 行数按包实测，和 §二 同一口径） |
+| 单元测试 | ✅ 151 用例 | scaler 66 + controller 18 + healer 25 + webhook 24 + miniinformer 15 + metrics 3（用 `--- PASS` 行数按包实测，和 §二 同一口径） |
 | envtest 集成测试 | ✅ 4 条链路 | `test/envtest/`：进程内起真实 etcd + apiserver，验 watch → enqueue → Reconcile → status 回写 的闭环——创建（Deployment/Service/ownerRef/finalizer/DesiredReplicas）、就绪回写（代写 Deployment.status → App Available=True）、删除放闸、副本漂移拉回。CI 有独立 `envtest` job；本地无二进制时自动 Skip（`KUBESTASIS_REQUIRE_ENVTEST=1` 强制失败） |
 | Grafana 面板 | ✅ 已实现 | `deploy/monitoring/grafana/`：4 行 16 格（概览 → 决策 → 信号与窗口 → 控制器健康/运行时），变量按 App 命名空间/App 过滤；`kustomization.yaml` 打成带 `grafana_dashboard: "1"` 的 ConfigMap 供 sidecar 自动发现。**真集群验证**：kind + 真 Prometheus 抓控制器 metrics，跑出一次完整的 2→1（稳定窗口挡了 5 轮 stabilizing）→2；截图 [docs/assets/grafana-dashboard.png](assets/grafana-dashboard.png)，读图指南见 [deploy/monitoring/README.md](../deploy/monitoring/README.md) |
 | 压测与 HPA 对比表 | ✅ 已完成（含重复实验） | v1（2026-11-04）：单次对照入库 `data.csv`，报告 [hpa-vs-kubestasis.md](benchmark/hpa-vs-kubestasis.md)。D2a（2026-12-03）：10 轮串行 ABBA + 1 备用轮入库 `docs/benchmark/d2a/`（每轮长表 CSV + meta 含 controller digest/commit），判废机器判（1 轮废：基线污染，规则 #4），结果 [d2a-results.md](benchmark/d2a-results.md)——H1 未站住、5/5 配对差为正，主结论降级改写 |
@@ -175,6 +175,7 @@
 | 2026-12-04 | 失败请求遥测 pilot 执行完毕（3 轮，双峰未解释） | 按 [telemetry-pilot.md](benchmark/telemetry-pilot.md) 跑 P1(ks)/P2(hpa)/P3(ks)，全部 VALID、未补轮，事件数与累计 fail 逐轮相等（195 / 22 / 226），CSV 均 229 行、ts 0→1140。结果见 [telemetry-pilot-results.md](benchmark/telemetry-pilot-results.md)：三轮缩容窗口 ±30s 内合计 1/443 条失败（KS 两轮 0 条），错误类型几乎全是 2s `timeout`，失败集中在启动预热期与突发#1 扩容期；并发现轮末累计 `fail` 含采集窗口前的预热期。D2a 的 112/120/120 与 669/704 双峰未复现也未解释（负载镜像与批次不同，D2a 五轮无事件流可回溯），按协议 §2 不凑结论、不做检验、不回填。下一步先在新协议里写死失败请求的统计段，再定扫描轮数 |
 | 2026-12-05 | 稳定窗口扫描协议入库（首轮采集前），统计段与补轮规则定稿 | [stabilization-sweep.md](benchmark/stabilization-sweep.md) 写死 5 水平 0/30/60/120/300、按块交错 18 轮起（上限 28）、HPA 同批 3 轮锚点、判定线（副本-分钟跨水平均值极差 2.0 / 窗口内失败数 20 条）、协议完成度闸门、补轮规则（3 轮起，CV>0.5 补到 5 轮）、9 条判废。G3 触发线从「误缩容 ≥2」改用失败请求：D2a 实测误缩容 0 次而 KS 失败数均值 345.0 / HPA 16.4，原触发线选错指标，D2b 仍不立项。统计段定为 `0 <= t <= duration` 相对 `started_at` 的窗口内失败数，预热期单独列；`d2a_failalign.py --scope` 复算 pilot KS 87/120、CV 0.225（D2a 原口径 0.904），采集起点不改。配套 `benchmark.sh --window`（awk 注入临时清单 + meta 登记，不传时产物格式不变）、`sweep_analyze.py`（分组描述统计 + 9 条判废 + 完成度闸门，`--selftest` 挂 CI docs 门）。判定线先于数据，入库 `9e9c768`；**协议已锁定、尚未采集**；D2a 11 轮、pilot 3 轮与 §4 判定线一字未动 |
 | 2026-12-06 | 稳定窗口扫描 28 轮执行完毕，默认 60s 仍标注未校准 | 按 [stabilization-sweep.md](benchmark/stabilization-sweep.md) 跑完 5 档 0/30/60/120/300 各 5 轮 KS + 3 轮 HPA 锚点，判定线先于数据（`9e9c768`）、`git_commit` 全批唯一 `dec9c0b`、28 轮全 VALID、9 条判废零触发；前 3 轮各水平 CV 1.55~1.73 全部 >0.5，按 §8 机械补到 5 轮上限（共 10 轮补轮），补满后 CV 仍 >0.5 也未继续补。结果见 [stabilization-sweep-results.md](benchmark/stabilization-sweep-results.md)：副本-分钟跨水平均值极差 8.98（阈值 2.0）随窗口单调递增，窗口内失败数极差 80.00（阈值 20）不单调、判定线比较的 25 个 KS 轮里 13 轮为 0；全 28 轮窗口内 1483 条失败里 1480 条落在突发#1 扩容期、缩容/空闲段仅 3 条；两项机械比对都记为「有可测影响」，但组内离散远大于组间、失败与缩容窗口机制不对接，按 §4 第三种结局如实报告、不平滑不插值不挑点，**没有给出支持默认 60s 的实证，维持 60s 并标注未校准**，不补 p 值、不做检验、不升格为 KS vs HPA 结论。采集中按协议 §7 规则 7 字面修正 `sweep_analyze.py` #7 对零失败轮（A2）的误判，判定线与已采数据一字未动；另清理 12-03 heredoc 残片污染的文件末尾两行。D2a 11 轮、pilot 3 轮与 §4 判定线一字未动 | 
+| 2026-12-07 | controller-runtime PR 讨论后的口径收口：修零值 bug、去双写、降级 run4 归因 | 依据 controller-runtime PR 里 maintainer 对「先写必先到 cache」的质疑，核实到本地真 bug：`scaler.ActionNone = "None"` 而 `statusPatch.decision` 零值 Action 是空串，`"" != "None"` 成立，152/157/163/173/191 五个非伸缩调用点每轮经 `updateStatus` 把 `lastScalingAt` 刷成当前时间，`inCooldown` 因此一直挡缩容；同时 pre-write（223-228）与原 `updateStatus`（453-457）对同一字段双写、两次 `metav1.Now()`。改法：删 `statusPatch.decision` 字段与 453-457 二次写入，冷却起点只由 pre-write 负责，`MergeFrom(app.DeepCopy())` 基线已带该值、patch diff 不再覆盖；245 调用点去掉参数、清理孤儿 `scalerNoopDecision`；补两条 fake client 测试（非伸缩路径不刷新、伸缩路径一轮只写一次），并做反向验证：注入旧写入后两条同时 FAIL、恢复后全绿。两处失实注释同步：pre-write 注释改「防御性保留、run4 归因未证实、无对照实验」，failOn 注释改「status patch 用不带 rv 的 MergeFrom 不返回 conflict，会撞的是 ensureDeployment/ensureService 的 CreateOrUpdate」。文档口径统一降级「观察到 3→2→1 连跳，归因未证实，重复实验未复现」：DESIGN.md、hpa-vs-kubestasis.md、README.md 首屏、ai-collaboration.md、variance-precheck.md（顶部加注记）、STATUS.md §三表格/§六踩坑/顶部均已改；**11-04 台账行「修复渐进缩容跨步竞态」是当时的判断，按 append-only 保留原文、在本行更正**；lab/README.md 的 lab 实测观察与 vllm 实录里无关的 informer 竞态不动。按图里的边界，`MergeFromWithOptimisticLock` 未顺手加（会改变行为、需真集群验证，单独一轮）。新增两条单测后按 CI build 门口径把徽章与 5 处声明 149 → 151、STATUS 分解 controller 16 → 18（真实 `--- PASS` 151）。D2a 11 轮、pilot 3 轮、扫描 28 轮的原始数据、meta 里的 `git_commit` 与各自判定线一字未动、不回填 |
 
 ### 11.03 晚新踩的坑（已修，写进记忆）
 
@@ -187,7 +188,7 @@
 ### 11.04 压测轮踩的坑
 
 1. **Prometheus 的 `scrape_timeout` 必须 ≤ `scrape_interval`**：为了扛住饱和 Pod 的慢 `/metrics` 把 timeout 调到 20s，却忘了 interval 还是 5s —— Prometheus 直接拒绝启动、整轮压测的 QPS 信号全为 0（run3 报废）。且它崩得不明显：Pod 在 CrashLoopBackOff，压测脚本照常出数据，只是那一列恒为 0
-2. **写 spec 会立刻触发下一轮 Reconcile，早于本轮 status 写入可见**：冷却窗口若存在 status 里，spec patch 引发的 Reconcile 会读到旧 status → 冷却形同虚设，渐进缩容 3→2→1 在一个采样窗口连跳（run4 报废）。修复：先写 status 再写 spec（watch 事件按 rv 有序，先写的必先到 cache）。教训：**凡是"本轮写、下轮读"的状态，顺序本身就是正确性的一部分**
+2. **写 spec 会立刻触发下一轮 Reconcile**：冷却起点放在 status 里，就得考虑下一轮读到的是不是本轮写的值。run4 观察到渐进缩容 3→2→1 在一个采样窗口连跳（该轮报废），当时的解释是 spec patch 引发的 Reconcile 读到旧 status、冷却形同虚设，但这个归因未证实：D2a 11 轮与遥测 pilot 3 轮都没复现，也没有关掉 pre-write 的对照实验。现在的处理是**先写 status 再写 spec，顺序防御性保留**，不声称「先写必先到 cache」，也不把顺序当成已验证的正确性依据。见 [d2a-results.md](benchmark/d2a-results.md) 与 [telemetry-pilot-results.md](benchmark/telemetry-pilot-results.md)
 3. **压测对照的前提是"两边都真的在跑"**：run3 里 HPA 侧数据完全正常、KS 侧恒为 1 副本——看起来像"KS 不扩容"，实际是监控栈挂了。看对照数据的第一件事是验证**对弱势一侧的输入是否存在**，而不是急着解释结果
 
 ### 11.04 晚 Helm 验证踩的坑

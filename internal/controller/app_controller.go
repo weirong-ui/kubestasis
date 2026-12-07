@@ -215,11 +215,12 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	}
 
 	if decision.Action != scaler.ActionNone {
-		// 冷却起点必须先于 spec 写入落地：spec patch 会立刻触发下一轮 Reconcile，
-		// 若那一刻 cache 里的 status 还没带上 LastScalingAt，冷却窗口形同虚设——
-		// 压测 run4 抓到 3→2→1 在一个采样窗口内连跳两步（docs/benchmark/）。
-		// watch 事件按 resourceVersion 有序送达，先写 status 就能保证后续任何
-		// Reconcile 读到的都是"已开冷却"的对象。
+		// 冷却起点先于 spec 写入落地，是防御性安排：spec patch 会立刻触发下一轮
+		// Reconcile，先写 status 能让本轮回写的 MergeFrom 基线带上 LastScalingAt。
+		// run4 观察到过 3→2→1 在一个采样窗口内连跳两步，但归因未证实：D2a 11 轮
+		// 与遥测 pilot 3 轮都没复现，也没有关掉这次 pre-write 的对照实验。
+		// 这里不声称"先写必先到 cache"，也不把顺序说成已验证的正确性依据。
+		// 见 docs/benchmark/d2a-results.md 与 telemetry-pilot-results.md。
 		now := metav1.Now()
 		app.Status.LastScalingAt = &now
 		if err := r.Status().Patch(ctx, &app, client.RawPatch(types.MergePatchType,
@@ -242,7 +243,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	}
 
 	// ---------- 5. 回写 Status ----------
-	return r.updateStatus(ctx, &app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable, decision: decision})
+	return r.updateStatus(ctx, &app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable})
 }
 
 // ensureDeployment 按 App spec 创建或更新 Deployment（幂等的 CreateOrUpdate）。
@@ -403,9 +404,6 @@ type statusPatch struct {
 	healAction  *healer.Action // 本轮实际执行的动作（nil = 观察中/无可执行）
 	healSummary string         // Inspect 的原始结论，动作被跳过时也有据可查
 
-	// 伸缩路径
-	decision scaler.Decision
-
 	// 金丝雀回滚路径
 	rolledBack       bool
 	rollbackRevision int64
@@ -450,11 +448,7 @@ func (r *AppReconciler) updateStatus(ctx context.Context, app *appsv1alpha1.App,
 		app.Status.LastHealAction = sp.healSummary
 	}
 
-	// 伸缩动作落地后更新冷却窗口起点（决策发生在本次 Reconcile 内）
-	if sp.decision.Action != scaler.ActionNone {
-		now := metav1.Now()
-		app.Status.LastScalingAt = &now
-	}
+	// 冷却起点由 pre-write 单独落盘，这里不再写 LastScalingAt。
 	// 已收敛时清掉历史自愈动作，避免 status 里永远挂着一条过期信息
 	if sp.phase == appsv1alpha1.PhaseStable && ready >= desired && app.Status.LastHealAction != "" {
 		app.Status.LastHealAction = ""
@@ -522,8 +516,10 @@ func (r *AppReconciler) emitEvent(app *appsv1alpha1.App, eventType, reason, msg 
 // conflict（"the object has been modified"）不是故障：它和 Deployment controller
 // 的 status 写入、我们的 status 回写是天然并发的。对它发 Warning 事件会把
 // `kubectl get events` 刷成红色噪音（11.03 评审指出观感差），正确做法是
-// 静默退避重试——healer/scaler 的写路径内部已用 RetryOnConflict 吸收过一次，
-// 漏到这里的冲突说明重试耗尽，交给控制器退避即可。其他错误照旧发 Warning 事件。
+// 静默退避重试。能走到这里的 conflict 来自 ensureDeployment / ensureService
+// 的 CreateOrUpdate，以及 healer / scaler 的写路径（它们内部已用
+// RetryOnConflict 吸收过一次，漏到这里说明重试耗尽）。status patch 用的是不带
+// resourceVersion 的 MergeFrom，本身不会返回 conflict。其他错误照旧发 Warning 事件。
 func (r *AppReconciler) failOn(ctx context.Context, app *appsv1alpha1.App, op string, err error) (ctrl.Result, error) {
 	if apierrors.IsConflict(err) {
 		logf.FromContext(ctx).Info("conflict on write, backing off (not an error)", "op", op)

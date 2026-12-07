@@ -97,7 +97,7 @@
 | run1 | 对称迟滞带把扩容也挡住了：current=4、desired=5 时差 1 落在带内（带宽 1），突发下少 1 个副本 | 迟滞带改为**只抑制缩容、扩容直通**（震荡的根源不是"该扩时扩了"，而是"刚扩完就缩"） | [data-run1-symmetric-hysteresis.csv](data-run1-symmetric-hysteresis.csv) |
 | run2 | 250 QPS 突发 = 4 倍超卖，KS 单副本饱和到 `/metrics` 都抓不动，QPS 信号归零——控制器在最需要扩容的时刻失明 | 突发降到 150 QPS（2.4 倍超卖）；QPS 目标 60→16（对齐 HPA 余量口径） | 未归档（时间轴口径也不对，见下） |
 | run3 | 上轮修复把 `scrape_timeout: 20s` 写成大于 `scrape_interval: 5s`——**Prometheus 拒绝启动、CrashLoop 整轮**，KS 信号全程 0，run 无效 | interval 15s / timeout 10s（timeout ≤ interval 是硬约束） | [data-run3-prometheus-crashloop.csv](data-run3-prometheus-crashloop.csv) |
-| run4 | 时间线全对，但抓到真 bug：渐进缩容在一个采样窗口内 3→2→1 连跳两步，冷却被绕过。机理：`Apply` 写 spec 立刻触发下一轮 Reconcile，而 cache 里的 status（`lastScalingAt`）还没更新 | 修复：写 spec 之前**先写 status 的冷却起点**（watch 事件按 resourceVersion 有序送达，先写的 status 必先到 cache）。注释见 `internal/controller/app_controller.go` | [data-run4-double-step-race.csv](data-run4-double-step-race.csv) |
+| run4 | 时间线全对，观察到渐进缩容在一个采样窗口内 3→2→1 连跳两步。当时归因为 `Apply` 写 spec 立刻触发下一轮 Reconcile、cache 里的 status（`lastScalingAt`）还没更新，但这个机理未证实：D2a 11 轮与 pilot 3 轮都没复现 | 处理：写 spec 之前先写 status 的冷却起点，顺序防御性保留，不声称「先写必先到 cache」或已修复竞态。见 [d2a-results.md](d2a-results.md)、[telemetry-pilot-results.md](telemetry-pilot-results.md)；注释见 `internal/controller/app_controller.go` | [data-run4-double-step-race.csv](data-run4-double-step-race.csv) |
 | run5 | ——（本文数据） | —— | [data.csv](data.csv) |
 
 run2 之前还有一个测量口径 bug：采样循环用循环计数器当时间轴，每轮实际 6-9s，把"20 分钟压测"拉成 35 分钟——HPA 的 300s 稳定窗口是真实时间，被拉伸的时间轴会直接毁掉对比。改成挂钟（`SECONDS`）驱动后才有了后面各轮。

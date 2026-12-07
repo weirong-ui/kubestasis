@@ -152,9 +152,11 @@ desired = max(各信号 desired, minReplicas)，且 ≤ maxReplicas
    稳定窗口防的是"信号还没站稳就缩"（时间上贴近信号本身）——两个窗口挡的是不同的病，
    HPA 的 300s stabilization 只有后者的语义
 
-写路径的时序约束（压测 run4 抓到的竞态）：**先写 status 的 `lastScalingAt`，再写 spec 的 `replicas`**。
-Apply 写 spec 会立刻触发下一轮 Reconcile，而 informer cache 里可能还没有刚写的 status，冷却窗口被绕过，
-表现为 3→2→1 在一个采样窗口内连跳两步。watch 事件按 resourceVersion 有序送达，先写的 status 必然先到 cache。
+写路径的顺序（防御性保留）：**先写 status 的 `lastScalingAt`，再写 spec 的 `replicas`**。
+Apply 写 spec 会立刻触发下一轮 Reconcile，先写 status 能让本轮回写的 MergeFrom 基线带上冷却起点。
+run4 观察到过 3→2→1 在一个采样窗口内连跳两步，但归因未证实：D2a 11 轮与遥测 pilot 3 轮都没复现，
+也没有关掉这次 pre-write 的对照实验。所以这里不写「先写必先到 cache」，也不把顺序当成已验证的正确性依据。
+见 [d2a-results.md](benchmark/d2a-results.md) 与 [telemetry-pilot-results.md](benchmark/telemetry-pilot-results.md)。
 
 **决策可观测**（`internal/metrics`）：每轮决策（含 `action=None`）都打点
 `kubestasis_scaling_decisions_total{namespace,app,action,reason}`，另有 desired/current/signal_replicas
@@ -201,7 +203,7 @@ Apply 写 spec 会立刻触发下一轮 Reconcile，而 informer cache 里可能
 
 | 层级 | 工具 | 覆盖内容 | 现状 |
 |---|---|---|---|
-| 单元 | go test + fake client | Scaler 决策表、Healer 状态机、Webhook 校验规则、mini-Informer、指标埋点 | ✅ 149 用例 |
+| 单元 | go test + fake client | Scaler 决策表、Healer 状态机、Webhook 校验规则、mini-Informer、指标埋点 | ✅ 151 用例 |
 | 集成 | envtest（真实 apiserver + etcd） | Reconcile 全流程、Finalizer、Status 更新、副本漂移拉回 | ✅ 4 条链路（CI `envtest` job） |
 | 混沌 | kind 集群脚本（CI） | 杀 Pod / CrashLoop 版本发布 / 金丝雀错误率，验证自愈与回滚 | ✅ 覆盖 P0/P2/P3 |
 

@@ -4,17 +4,22 @@
 > **主报告（[hpa-vs-kubestasis.md](hpa-vs-kubestasis.md)）的核心结论，在只看噪声的情况下站不站得住？**
 >
 > 复算脚本：[hack/variance_precheck.py](../../hack/variance_precheck.py)（口径与 `benchmark_report.py` 一致，可重跑核对本文所有数字）。
+>
+> 2026-12-07 注：本文把 run4 称作「渐进缩容跨步 bug」、§1 里的「跨步竞态、修复后」是 11-05 当时的判断。
+> run4 只确认观察到 3→2→1 连跳，归因为「cache 里 status 未更新」未证实：D2a 11 轮与遥测 pilot 3 轮
+> 都没复现，也没有关掉 pre-write 的对照实验。现状口径见 [d2a-results.md](d2a-results.md)
+> 与 [telemetry-pilot-results.md](telemetry-pilot-results.md)。下面的 σ 与结论不依赖这个归因。
 
 ## 1. 一个被忽略的样本池
 
-三轮有效压测中，run1（对称迟滞带 bug）与 run4（渐进缩容跨步 bug）的 bug **都只影响 KubeStasis 侧**。
+三轮有效压测中，run1（对称迟滞带 bug）与 run4（观察到 3→2→1 连跳）的异常 **都只影响 KubeStasis 侧**。
 HPA 侧的配置从头到尾没动过：同镜像、CPU 50% 目标、1..5 副本、同一流量时间轴。
 
 **因此 run1 / run4 / run5 的 HPA 侧，是同一配置下的 3 次准重复。**
 
 先声明这个样本池的两个不纯净之处，数字才有意义：
 
-1. **三轮是双组同时跑的**。KubeStasis 侧每轮行为不同（迟滞 bug、跨步竞态、修复后），
+1. **三轮是双组同时跑的**。KubeStasis 侧每轮行为不同（迟滞 bug、run4 连跳、之后的版本），
    其副本数不同 → 对 HPA 侧的 CPU 争抢也不同。所以下面的 σ 混着组间污染，
    是噪声的**上界估计**，不是纯净的 HPA 自噪声。串行化正是为了消除这个污染。
 2. **n=3**。σ 本身的置信区间非常宽（自由度 2 时 95% CI 约横跨 4.6–27），

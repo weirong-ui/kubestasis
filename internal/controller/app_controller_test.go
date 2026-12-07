@@ -17,8 +17,10 @@ limitations under the License.
 package controller
 
 import (
+	"bytes"
 	"context"
 	"testing"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -31,6 +33,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	appsv1alpha1 "github.com/weirong-ui/kubestasis/api/v1alpha1"
 	"github.com/weirong-ui/kubestasis/internal/healer"
@@ -39,10 +42,6 @@ import (
 
 func reconcileReq(name string) ctrl.Request {
 	return ctrl.Request{NamespacedName: types.NamespacedName{Name: name, Namespace: "default"}}
-}
-
-func scalerNoopDecision() scaler.Decision {
-	return scaler.Decision{Action: scaler.ActionNone}
 }
 
 func newTestReconciler(c client.Client) *AppReconciler {
@@ -99,7 +98,7 @@ func TestUpdateStatus_ReadsRealReplicas(t *testing.T) {
 	}}
 
 	r := newTestReconciler(c)
-	if _, err := r.updateStatus(ctx, app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable, decision: scalerNoopDecision()}); err != nil {
+	if _, err := r.updateStatus(ctx, app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable}); err != nil {
 		t.Fatalf("updateStatus: %v", err)
 	}
 
@@ -142,7 +141,7 @@ func TestUpdateStatus_AvailableWhenAllReady(t *testing.T) {
 	}}
 
 	r := newTestReconciler(c)
-	if _, err := r.updateStatus(ctx, app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable, decision: scalerNoopDecision()}); err != nil {
+	if _, err := r.updateStatus(ctx, app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -155,6 +154,117 @@ func TestUpdateStatus_AvailableWhenAllReady(t *testing.T) {
 	}
 	if cond := findCondition(got.Status.Conditions, "Progressing"); cond == nil || cond.Status != metav1.ConditionFalse {
 		t.Errorf("Progressing should be False when all up to date, got %+v", cond)
+	}
+}
+
+// TestUpdateStatus_NonScalingPathDoesNotRefreshLastScalingAt 锁住零值 bug。
+// 修之前非伸缩路径传的 statusPatch 没带 decision，Action 是空串，而
+// ActionNone 是 "None"，比较成立，每轮都把 lastScalingAt 刷成当前时间；
+// engine.inCooldown 会因此一直认为在冷却期，缩容被无限期挡住。
+func TestUpdateStatus_NonScalingPathDoesNotRefreshLastScalingAt(t *testing.T) {
+	ctx := context.Background()
+	app := newTestApp("sample", 2)
+	t0 := metav1.NewTime(time.Now().Add(-2 * time.Minute).Truncate(time.Second))
+	app.Status.LastScalingAt = &t0
+	key := types.NamespacedName{Name: "sample", Namespace: "default"}
+
+	c := fake.NewClientBuilder().
+		WithScheme(testScheme(t)).
+		WithStatusSubresource(&appsv1alpha1.App{}).
+		WithObjects(app).
+		Build()
+
+	var before appsv1alpha1.App
+	if err := c.Get(ctx, key, &before); err != nil {
+		t.Fatal(err)
+	}
+	if before.Status.LastScalingAt == nil {
+		t.Fatal("fake client 没保留初始 lastScalingAt，测试前提不成立")
+	}
+
+	deploy := &appsv1.Deployment{Status: appsv1.DeploymentStatus{
+		ReadyReplicas:   2,
+		UpdatedReplicas: 2,
+	}}
+
+	r := newTestReconciler(c)
+	if _, err := r.updateStatus(ctx, app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable}); err != nil {
+		t.Fatal(err)
+	}
+
+	var got appsv1alpha1.App
+	if err := c.Get(ctx, key, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Status.LastScalingAt == nil {
+		t.Fatal("lastScalingAt 被非伸缩路径清空了")
+	}
+	if gotUTC, wantUTC := got.Status.LastScalingAt.UTC().Format(time.RFC3339), t0.UTC().Format(time.RFC3339); gotUTC != wantUTC {
+		t.Errorf("lastScalingAt 被刷新：got %s, want %s（冷却起点不该被非伸缩路径改写）", gotUTC, wantUTC)
+	}
+}
+
+// fixedSource 只回一个固定期望副本数，用来把 Reconcile 推到扩容路径。
+type fixedSource int32
+
+func (s fixedSource) DesiredReplicas(_ context.Context, _ *appsv1alpha1.App,
+	_ appsv1alpha1.MetricTarget, _ int32) (int32, bool) {
+	return int32(s), true
+}
+
+// TestReconcile_ScalingWritesLastScalingAtOnce 锁住双写消除：一轮伸缩里
+// lastScalingAt 只由 pre-write 写一次；updateStatus 的 MergeFrom 基线已带该值，
+// patch diff 不再带这个字段，两次读到的时间戳一致。
+func TestReconcile_ScalingWritesLastScalingAtOnce(t *testing.T) {
+	ctx := context.Background()
+	app := newTestApp("sample", 1)
+	app.Finalizers = []string{appFinalizer} // 跳过首次只加 finalizer 就返回的那一轮
+	app.Spec.Scaling = &appsv1alpha1.ScalingPolicy{
+		MinReplicas:     1,
+		MaxReplicas:     10,
+		CooldownSeconds: 120,
+		Metrics:         []appsv1alpha1.MetricTarget{{Type: appsv1alpha1.MetricQPS, Target: "10"}},
+	}
+	key := types.NamespacedName{Name: "sample", Namespace: "default"}
+
+	var writes int
+	intercept := interceptor.Funcs{
+		SubResourcePatch: func(ctx context.Context, c client.Client, sub string,
+			obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+			if sub == "status" {
+				if data, err := patch.Data(obj); err == nil && bytes.Contains(data, []byte("lastScalingAt")) {
+					writes++
+				}
+			}
+			return c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+		},
+	}
+
+	c := fake.NewClientBuilder().
+		WithScheme(testScheme(t)).
+		WithStatusSubresource(&appsv1alpha1.App{}).
+		WithObjects(app).
+		WithInterceptorFuncs(intercept).
+		Build()
+
+	r := newTestReconciler(c)
+	r.Scaler = scaler.NewEngine().WithMetricsSource(fixedSource(5))
+	if _, err := r.Reconcile(ctx, reconcileReq("sample")); err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+
+	var got appsv1alpha1.App
+	if err := c.Get(ctx, key, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Status.LastScalingAt == nil {
+		t.Fatal("伸缩路径没有写入 lastScalingAt")
+	}
+	if writes != 1 {
+		t.Errorf("lastScalingAt 被写了 %d 次，want 1（pre-write 一次，updateStatus 不该再带）", writes)
+	}
+	if got.Spec.Replicas == nil || *got.Spec.Replicas != 5 {
+		t.Errorf("扩容未落地：spec.replicas = %v, want 5", got.Spec.Replicas)
 	}
 }
 
