@@ -158,9 +158,10 @@ func TestUpdateStatus_AvailableWhenAllReady(t *testing.T) {
 }
 
 // TestUpdateStatus_NonScalingPathDoesNotRefreshLastScalingAt 锁住零值 bug。
-// 修之前非伸缩路径传的 statusPatch 没带 decision，Action 是空串，而
-// ActionNone 是 "None"，比较成立，每轮都把 lastScalingAt 刷成当前时间；
-// engine.inCooldown 会因此一直认为在冷却期，缩容被无限期挡住。
+// 修之前 canary / 自愈等提前返回分支传的 statusPatch 没带 decision，Action
+// 是空串，而 ActionNone 是 "None"，比较成立，会在这些分支里意外刷新
+// lastScalingAt、重置冷却起点。正常健康轮走 245 带真实 decision，不受影响；
+// 本次压测没启用 canary、也没走自愈分支，所以这个 bug 不影响 43 轮采集数据。
 func TestUpdateStatus_NonScalingPathDoesNotRefreshLastScalingAt(t *testing.T) {
 	ctx := context.Background()
 	app := newTestApp("sample", 2)
