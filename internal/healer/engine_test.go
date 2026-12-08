@@ -31,6 +31,7 @@ import (
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	appsv1alpha1 "github.com/weirong-ui/kubestasis/api/v1alpha1"
 )
@@ -61,6 +62,7 @@ func newApp(name string, replicas int32) *appsv1alpha1.App {
 		Spec: appsv1alpha1.AppSpec{
 			Image:    "demo:v1",
 			Replicas: &replicas,
+			Health:   &appsv1alpha1.HealthPolicy{Strategy: appsv1alpha1.StrategyGraduated},
 		},
 	}
 }
@@ -397,6 +399,82 @@ func TestApply_HealthyIsNoop(t *testing.T) {
 	action, err := newEngine().Apply(context.Background(), c, app, nil, Report{Unhealthy: false})
 	if err != nil || action != nil {
 		t.Fatalf("healthy report must be no-op, got action=%v err=%v", action, err)
+	}
+}
+
+func TestApply_DisabledHealthDoesNotWrite(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		health *appsv1alpha1.HealthPolicy
+	}{
+		{name: "health omitted"},
+		{name: "observability only", health: &appsv1alpha1.HealthPolicy{Strategy: appsv1alpha1.StrategyObservabilityOnly}},
+	} {
+		for _, level := range []Level{L1ScaleUp, L2Isolate, L3Rollback} {
+			t.Run(tc.name+"/"+levelName(level), func(t *testing.T) {
+				app := newApp("demo", 2)
+				app.Spec.Health = tc.health
+				bad := newPod("bad-1", "demo", nil)
+				bad.Spec.Containers = []corev1.Container{{Name: "demo", Image: "demo:v2"}}
+				rs := &appsv1.ReplicaSet{
+					ObjectMeta: metav1.ObjectMeta{
+						Name: "demo-r1", Namespace: "default",
+						Labels:      map[string]string{labelApp: "demo"},
+						Annotations: map[string]string{revisionAnnotation: "1"},
+					},
+					Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
+						Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: "demo:v1"}}},
+					}},
+				}
+				writes := 0
+				countWrite := func(client.WithWatch, client.Object, ...client.PatchOption) error { writes++; return nil }
+				c := fake.NewClientBuilder().WithScheme(newScheme(t)).WithObjects(app, bad, rs).
+					WithInterceptorFuncs(interceptor.Funcs{
+						Patch: func(ctx context.Context, c client.WithWatch, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+							return countWrite(c, obj, opts...)
+						},
+						Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
+							writes++
+							return nil
+						},
+						Update: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.UpdateOption) error {
+							writes++
+							return nil
+						},
+						Delete: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.DeleteOption) error {
+							writes++
+							return nil
+						},
+					}).Build()
+
+				report := Report{Unhealthy: true, SuggestedLevel: level, Pods: []string{"bad-1"}, BadImages: []string{"demo:v2"}}
+				action, err := newEngine().Apply(context.Background(), c, app, newDeploy("demo", "demo:v2"), report)
+				if err != nil || action != nil {
+					t.Fatalf("disabled health must be a no-op, got action=%v err=%v", action, err)
+				}
+				if writes != 0 {
+					t.Fatalf("disabled health issued %d writes, want 0", writes)
+				}
+			})
+		}
+	}
+}
+
+func levelName(level Level) string {
+	return [...]string{"L1", "L2", "L3"}[level]
+}
+
+func TestInspect_HealthOmittedStillRecordsEvidence(t *testing.T) {
+	app := newApp("demo", 2)
+	app.Spec.Health = nil
+	bad := newPod("bad-1", "demo", func(cs *corev1.ContainerStatus) {
+		cs.State.Waiting = &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}
+	})
+	c := fake.NewClientBuilder().WithScheme(newScheme(t)).WithObjects(bad).Build()
+
+	report := newEngine().Inspect(context.Background(), c, app)
+	if !report.Unhealthy || len(report.Signals) != 1 || report.SuggestedLevel != L2Isolate {
+		t.Fatalf("inspection must retain evidence without health policy, got %+v", report)
 	}
 }
 

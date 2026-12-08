@@ -121,12 +121,12 @@ type AppStatus struct {
 ```
 Reconcile(App):
   1. 拉取 App；删除中则摘 finalizer 放行（审计记录导出是增强方向，未实现）
-  2. Webhook 已保证 spec 合法，此处只兜底校验
-  3. Ensure Deployment/Service 与 spec 一致（CreateOrUpdate）
-  4. 若处于金丝雀观察窗口：查询错误率 → 超阈值则回滚，结束
-  5. HealthCheck：采集 Pod 状态 + 应用指标
-     - 无异常 → 交给 Scaler 判断是否伸缩（受冷却窗口约束）
-     - 有异常 → 交给 Healer 执行分级自愈
+  2. Ensure Deployment/Service 与 spec 一致（CreateOrUpdate）；结构校验由 CRD 与
+     独立 Admission Webhook 负责，Reconcile 不重复实现一套 spec 兜底校验
+  3. 若配置了 health.canary 且处于观察窗口：查询错误率 → 超阈值则回滚，结束
+  4. Inspect 采集 Pod 状态（只读，可用于故障证据）
+     - 未配置 health 或 inspection 无异常 → 交给 Scaler 判断是否伸缩
+     - 配置了 health 且有异常 → graduated 交给 Healer；observability-only 只记录
   6. 更新 Status（Phase、CurrentReplicas、Conditions）；若本轮有伸缩决策，
      先 patch status.lastScalingAt，再 patch spec.replicas（顺序见 4.2）
 ```
@@ -203,7 +203,7 @@ run4 观察到过 3→2→1 在一个采样窗口内连跳两步，但归因未�
 
 | 层级 | 工具 | 覆盖内容 | 现状 |
 |---|---|---|---|
-| 单元 | go test + fake client | Scaler 决策表、Healer 状态机、Webhook 校验规则、mini-Informer、指标埋点 | ✅ 151 用例 |
+| 单元 | go test + fake client | Scaler 决策表、Healer 状态机、Webhook 校验规则、mini-Informer、指标埋点 | ✅ 160 用例 |
 | 集成 | envtest（真实 apiserver + etcd） | Reconcile 全流程、Finalizer、Status 更新、副本漂移拉回 | ✅ 4 条链路（CI `envtest` job） |
 | 混沌 | kind 集群脚本（CI） | 杀 Pod / CrashLoop 版本发布 / 金丝雀错误率，验证自愈与回滚 | ✅ 覆盖 P0/P2/P3 |
 

@@ -269,6 +269,48 @@ func TestReconcile_ScalingWritesLastScalingAtOnce(t *testing.T) {
 	}
 }
 
+func TestReconcile_HealthOmittedDoesNotHeal(t *testing.T) {
+	ctx := context.Background()
+	app := newTestApp("sample", 2)
+	app.Finalizers = []string{appFinalizer}
+	key := types.NamespacedName{Name: "sample", Namespace: "default"}
+	bad := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "bad-1", Namespace: "default",
+			Labels: map[string]string{labelManagedBy: "kubestasis", labelApp: "sample"},
+		},
+		Status: corev1.PodStatus{
+			Phase: corev1.PodRunning,
+			ContainerStatuses: []corev1.ContainerStatus{{
+				Name: "sample",
+				State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{
+					Reason: "CrashLoopBackOff",
+				}},
+			}},
+		},
+	}
+	c := fake.NewClientBuilder().WithScheme(testScheme(t)).
+		WithStatusSubresource(&appsv1alpha1.App{}).WithObjects(app, bad).Build()
+	r := newTestReconciler(c)
+	if _, err := r.Reconcile(ctx, reconcileReq("sample")); err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+
+	var got appsv1alpha1.App
+	if err := c.Get(ctx, key, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Status.Phase != appsv1alpha1.PhaseStable {
+		t.Fatalf("health omitted must not enter healing phase, got %s", got.Status.Phase)
+	}
+	if got.Spec.Replicas == nil || *got.Spec.Replicas != 2 {
+		t.Fatalf("health omitted must not change replicas, got %v", got.Spec.Replicas)
+	}
+	if err := c.Get(ctx, types.NamespacedName{Name: "bad-1", Namespace: "default"}, &corev1.Pod{}); err != nil {
+		t.Fatalf("health omitted must not evict the bad pod: %v", err)
+	}
+}
+
 // TestEnsureDeployment_SetsOwnerAndLabels 验证生成的 Deployment：
 // ownerReference（级联删除 + Owns() 触发）与托管标签（README 的 -l 查询）。
 func TestEnsureDeployment_SetsOwnerAndLabels(t *testing.T) {

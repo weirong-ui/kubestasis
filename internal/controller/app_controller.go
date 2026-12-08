@@ -165,9 +165,10 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 
 	// ---------- 4. 健康 → 自愈 / 正常 → 伸缩 ----------
 	healthReport := r.Healer.Inspect(ctx, r.Client, &app)
-	if healthReport.Unhealthy {
+	// 未配置 health 时不做自愈，也不进入 Healing 阶段；伸缩仍按 scaling 独立判断。
+	if healthReport.Unhealthy && app.Spec.Health != nil {
 		// observability-only：只留证据不动作，给"先看清楚再动手"的保守场景用
-		if app.Spec.Health != nil && app.Spec.Health.Strategy == appsv1alpha1.StrategyObservabilityOnly {
+		if app.Spec.Health.Strategy == appsv1alpha1.StrategyObservabilityOnly {
 			r.emitEvent(&app, corev1.EventTypeWarning, EventReasonHeal,
 				"observability-only, no action taken: "+healthReport.Summary())
 			return r.updateStatus(ctx, &app, deploy, statusPatch{

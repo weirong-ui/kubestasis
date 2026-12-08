@@ -1,6 +1,6 @@
 # KubeStasis
 
-一个 `App` CR 管住 Kubernetes 应用的**伸缩、自愈、准入**，三条链路共用一个控制回路。每次评估都打点，包括"评估了但没动"，所以"刚才为什么没缩"能直接查。
+一个 `App` CR 管住 Kubernetes 应用的**伸缩、自愈、准入**。伸缩与自愈在同一个 Reconcile 内判断，准入由同一 manager 进程里的独立 Webhook Server 处理。每次伸缩评估都打点，包括"评估了但没动"，所以"刚才为什么没缩"能直接查。
 
 **30 秒看懂**
 
@@ -16,14 +16,14 @@ make deploy-webhook IMG=kubestasis:dev
 kubectl apply -f config/samples/app_v1alpha1_app.yaml
 ```
 
-**重复实验跑完了（2026-12-03），首页那个数没有站住**：v1 的"副本-分钟 −12.5%"是双组同跑、无缩容稳定窗口的旧代码（`565b0fb`）上的单次观察；D2a 十轮串行 ABBA 加一轮备用，5 个配对差**全部为正**——含稳定窗口的当前代码上，KubeStasis 副本-分钟比 HPA 高（均值 +5.0），k=0/5，H1 未站住，判定线是开跑前写死的（[协议](docs/benchmark/d2a-protocol.md)）。机理就是版本声明预测的那条：60s 稳定窗口加渐进缩容把缩容往后拖，KS 五轮在 19 分钟窗口内没回到 1 副本（HPA 平均 345s 回 1），v1 的"短暂空闲会缩"和"扩容更快"也没在串行口径下复现。被重复实验确证的只有误缩容修复：v1 观察到的那次误缩容，5 个 KS 轮里出现 0 次。完整结果、判废记录与两次执行事故见[报告](docs/benchmark/d2a-results.md)。
+**重复实验跑完了（2026-12-03），首页那个数没有站住**：v1 的"副本-分钟 −12.5%"是双组同跑、无缩容稳定窗口的旧代码（`565b0fb`）上的单次观察；D2a 十轮串行 ABBA 加一轮备用，5 个配对差**全部为正**——含稳定窗口的 D2a 采集版本（`de22629`）上，KubeStasis 副本-分钟比 HPA 高（均值 +5.0），k=0/5，H1 未站住，判定线是开跑前写死的（[协议](docs/benchmark/d2a-protocol.md)）。机理就是版本声明预测的那条：60s 稳定窗口加渐进缩容把缩容往后拖，KS 五轮在 19 分钟窗口内没回到 1 副本（HPA 平均 345s 回 1），v1 的"短暂空闲会缩"和"扩容更快"也没在串行口径下复现。被重复实验确证的只有误缩容修复：v1 观察到的那次误缩容，5 个 KS 轮里出现 0 次。完整结果、判废记录与两次执行事故见[报告](docs/benchmark/d2a-results.md)。
 
 **稳定窗口扫描也跑完了（2026-12-06）**：0/30/60/120/300 五档各 5 轮、共 28 轮，判定线先于数据。副本-分钟随窗口单调递增（71.87 → 80.85），但窗口内失败数不单调且被零膨胀主导——判定线比较的 25 个 KS 轮里 13 轮为 0；全 28 轮窗口内 1483 条失败中 1480 条落在突发#1 扩容期，缩容/空闲段只有 3 条。两项判定线的机械比对都记为「有可测影响」，但这只是极差过线，不是显著、不是因果，也没有给出支持默认 60s 的实证：**维持 60s 并标注为未校准**，不宣告任何窗口最优，不做检验、不补 p 值。详见[扫描结果](docs/benchmark/stabilization-sweep-results.md)。
 
-**定位**：不是 HPA 替代品，也不打算被生产采用。它是一个把"看指标伸缩 + 看故障自愈 + 准入期兜住错误配置"放进同一个控制回路的实现研究，每条能力附可复算的证据和失败记录。什么时候该用、什么时候不该用，见下一节。
+**定位**：不是 HPA 替代品，也不打算被生产采用。它是一个把"看指标伸缩 + 看故障自愈"放进同一个 Reconcile、由同一 manager 进程提供准入校验的实现研究，每条能力附可复算的证据和失败记录。什么时候该用、什么时候不该用，见下一节。
 
 [![CI](https://github.com/weirong-ui/kubestasis/actions/workflows/ci.yml/badge.svg)](https://github.com/weirong-ui/kubestasis/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-151%20cases-brightgreen)](docs/STATUS.md)
+[![Tests](https://img.shields.io/badge/tests-160%20cases-brightgreen)](docs/STATUS.md)
 [![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go)](https://go.dev)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
@@ -33,17 +33,17 @@ kubectl apply -f config/samples/app_v1alpha1_app.yaml
 |---|---|
 | 按 QPS 伸缩 | [500 QPS 打流 → 1→5 副本；停流后渐进缩回 1](docs/demo/01-scaling.md)（集群内真 Prometheus 按 Pod 抓取） |
 | 分级自愈 | [crash 版本发布 → L2 摘除 → L3 按 ReplicaSet 回滚](docs/demo/02-self-healing.md)（CI 里有同链路回归断言） |
-| vs 原生 HPA | [D2a 重复实验（10 轮串行 ABBA + 1 备用，判定线先于数据）](docs/benchmark/d2a-results.md)：5/5 个配对里 KubeStasis 副本-分钟**更高**（均值 +5.0），H1 未站住；被确证的只有误缩容修复（5 个 KS 轮 0 次，v1 观察到的那次已被稳定窗口关掉）。v1 单次对比（−12.5%，采于 `565b0fb`、稳定窗口落地前、双组同跑口径）已按协议 §7 降级为单次观察（[v1 报告](docs/benchmark/hpa-vs-kubestasis.md)，五轮废数据逐轮归因、输掉的项都在里面；原始 CSV 可复算） |
+| vs 原生 HPA | [D2a 重复实验（10 轮串行 ABBA + 1 备用，判定线先于数据）](docs/benchmark/d2a-results.md)：D2a 采集版本 `de22629` 的 5/5 个配对里 KubeStasis 副本-分钟**更高**（均值 +5.0），H1 未站住；被确证的只有误缩容修复（5 个 KS 轮 0 次，v1 观察到的那次已被稳定窗口关掉）。v1 单次对比（−12.5%，采于 `565b0fb`、稳定窗口落地前、双组同跑口径）已按协议 §7 降级为单次观察（[v1 报告](docs/benchmark/hpa-vs-kubestasis.md)，五轮废数据逐轮归因、输掉的项都在里面；原始 CSV 可复算） |
 | 可观测性 | [Grafana 面板实测截图](deploy/monitoring/README.md)——4 行 16 个面板，含一次真实的 2→1→2（稳定窗口挡缩容、到点缩、再扩）；同目录还有录制规则与"伸缩引擎休眠"告警 |
 | 稳定窗口默认值 | [缩容稳定窗口扫描（28 轮，判定线先于数据）](docs/benchmark/stabilization-sweep-results.md)：副本-分钟随窗口单调递增（71.87 → 80.85），窗口内失败数不单调且被零膨胀主导（判定线比较的 25 个 KS 轮里 13 轮为 0；全 28 轮窗口内 1483 条失败里 1480 条落在突发#1 扩容期，缩容/空闲段 3 条）；两项机械比对都「有可测影响」但都不是显著或因果，**默认 60s 仍未校准**、维持现状，不宣告任何窗口最优 |
 | AI 推理信号 | [实测记录](docs/benchmark/vllm-inference-run-2026-11-20.md)：真实 vLLM + 单卡 T4 上 QueueDepth 244 / TTFT p95 76s 越线，副本 `1 → 3 → 2 → 1`；补跑单信号隔离让 KVCacheUsage 峰值 1.000 越线、独立触发 `1 → 2 → 3`。三条信号各自在真指标上触发过决策（非同一轮同时越线）。n=1，扩出的副本不承接流量，不是端到端弹性 |
 | 全部能力/限制/踩坑 | [docs/STATUS.md](docs/STATUS.md)（唯一可信账本，含"已知不解决的问题"） |
 
-CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 151 用例 + `-race` 数据竞争检测）/ `envtest`（真实 apiserver 的控制循环回归，4 条链路）/ `chart`（helm lint + 双形态渲染 + CRD 逐字节 diff）/ `e2e`（kind 真集群跑通伸缩、自愈、Webhook 负向用例）/ `image`（多架构 + cosign 签名）。
+CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 160 用例 + `-race` 数据竞争检测）/ `envtest`（真实 apiserver 的控制循环回归，4 条链路）/ `chart`（helm lint + 双形态渲染 + CRD 逐字节 diff）/ `e2e`（kind 真集群跑通伸缩、自愈、Webhook 负向用例）/ `image`（多架构 + cosign 签名）。
 
 ## 什么时候该用，什么时候不该用
 
-先回答最常被问的那个问题：**这里每一块能力都有成熟实现——伸缩是 KEDA/HPA，金丝雀回滚是 Argo Rollouts，准入是 Kyverno/Gatekeeper，垂直伸缩是 VPA。** KubeStasis 的差异只有一条：把它们收敛进同一个控制回路，并且每个决策都留下可核对的记录。这条差异值不值得，取决于你拿它做什么。
+先回答最常被问的那个问题：**这里每一块能力都有成熟实现——伸缩是 KEDA/HPA，金丝雀回滚是 Argo Rollouts，准入是 Kyverno/Gatekeeper，垂直伸缩是 VPA。** KubeStasis 的差异只有一条：把伸缩与自愈收敛进同一个 Reconcile，准入仍走独立 Webhook，并且每个伸缩决策都留下可核对的记录。这条差异值不值得，取决于你拿它做什么。
 
 **不要用它的情况**
 
@@ -62,7 +62,7 @@ CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 151 用例 +
 
 | 能力 | 成熟实现 | KubeStasis 的做法与差异 | 代价 |
 |---|---|---|---|
-| 指标驱动伸缩 | KEDA / HPA + prometheus-adapter | 六种信号（QPS/RPS/CPU/队列深度/TTFT/KV cache）与自愈、准入共享同一个 Reconcile 与状态机 | 没有 KEDA 的 scaler 生态，也没有它的社区验证 |
+| 指标驱动伸缩 | KEDA / HPA + prometheus-adapter | 六种信号（QPS/P99Latency/ErrorRate/QueueDepth/TTFT/KVCacheUsage）与自愈在同一个 Reconcile 内判断；准入由独立 Webhook 处理 | 没有 KEDA 的 scaler 生态，也没有它的社区验证 |
 | 金丝雀与自动回滚 | Argo Rollouts | 只做"观察错误率超阈值回滚"，不做按权重引流 | 不是流量治理，灰度粒度粗 |
 | 准入策略 | Kyverno / Gatekeeper | 策略写死在 webhook 里（镜像 tag、replicas、探针） | 不可用 Rego/CEL 扩展，改策略要改代码 |
 | 决策可观测 | 各家都有指标，但通常只报结果 | 结果 + 未动作原因（固定枚举）+ 录制规则 + 现成面板 | 指标基数随 App 数线性增长，未做大规模验证 |
@@ -106,7 +106,7 @@ spec:
 同一镜像（每请求 8ms CPU 忙等）、同一资源（250m/500m）、同一副本区间（1–5），同样的突发流量时间线；唯一变量是伸缩器。
 HPA 用 CPU 50%（全默认行为），KubeStasis 用 QPS 16/Pod（默认迟滞 10% + 冷却 120s + 渐进缩容 20% + 稳定窗口 60s）。
 
-**D2a（2026-12-03，当前结论）：10 轮串行 ABBA + 1 备用轮，判定线先于数据入库**
+**D2a（2026-12-03，采集版本 `de22629`）：10 轮串行 ABBA + 1 备用轮，判定线先于数据入库**
 
 | 配对 | d = 副本-分钟(KS) − 副本-分钟(HPA) |
 |---|---|
@@ -120,7 +120,7 @@ k = 0/5，H1（KS 副本-分钟低于 HPA）未站住，且 5 个配对方向一
 
 **v1（历史机制演示，已被 D2a 覆盖）：双组同跑单次对比，采于 `565b0fb`（稳定窗口落地之前）**
 
-> **版本限定**：下表复算的是 run5（commit `565b0fb`）那次运行，采于缩容稳定窗口（`1301365`）落地之前。当前 main 不再有突发#2 起点的误缩容，回到 1 副本也更慢，副本-分钟优势预期缩小。完整说明见[报告开头的版本声明](docs/benchmark/hpa-vs-kubestasis.md)。
+> **版本限定**：下表复算的是 run5（commit `565b0fb`）那次运行，采于缩容稳定窗口（`1301365`）落地之前。D2a 采集版本 `de22629` 不再有突发#2 起点的误缩容，回到 1 副本也更慢，副本-分钟优势预期缩小。完整说明见[报告开头的版本声明](docs/benchmark/hpa-vs-kubestasis.md)。
 
 <!-- BENCH_TABLE -->
 | 指标 | 原生 HPA | KubeStasis |
@@ -129,7 +129,7 @@ k = 0/5，H1（KS 副本-分钟低于 HPA）未站住，且 5 个配对方向一
 | 全程副本-分钟 | 72.8 | 63.7（-12.5%） |
 | 空闲后回到 1 副本 | 385s | 450s（渐进缩容的代价） |
 
-只留三行能说明问题的。扩容响应那次是单次观察，HPA 侧自身噪声 σ≈8s，组间差够不上结论，不进这张表，只留在[报告](docs/benchmark/hpa-vs-kubestasis.md)里；重复实验已经跑完，结论在上面那张配对表。这三行是机制演示，说明没有稳定窗口时这套策略会怎么表现；当前代码含 60s 稳定窗口，D2a 十轮里没有复现。
+只留三行能说明问题的。扩容响应那次是单次观察，HPA 侧自身噪声 σ≈8s，组间差够不上结论，不进这张表，只留在[报告](docs/benchmark/hpa-vs-kubestasis.md)里；重复实验已经跑完，结论在上面那张配对表。这三行是机制演示，说明没有稳定窗口时这套策略会怎么表现；D2a 采集版本 `de22629` 含 60s 稳定窗口，十轮里没有复现。
 
 输掉的那几项（突发#2 起点的一次误缩容、失败请求数）和五轮废数据的逐轮归因也在报告里，包括每轮 CSV 的存档情况。
 
@@ -167,12 +167,12 @@ kubectl get events --field-selector reason=KubeStasisScaleUp
 
 ```bash
 helm upgrade --install kubestasis charts/kubestasis -n kubestasis-system --create-namespace \
-  --set image.repository=ghcr.io/weirong-ui/kubestasis --set image.tag=latest \
+  --set image.repository=ghcr.io/weirong-ui/kubestasis --set image.tag=REPLACE_WITH_RELEASED_TAG \
   --set prometheus.url=http://prometheus.monitoring:9090 \
   --set webhook.enabled=true
 ```
 
-webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-manager；完整 values 说明与 kustomize→Helm 迁移注意见 [charts/kubestasis/README.md](charts/kubestasis/README.md)。
+把 `image.tag` 换成已发布版本或 commit 对应的镜像 tag，不要用 `latest`。省略该参数时 chart 使用 `appVersion`。webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-manager；完整 values 说明与 kustomize→Helm 迁移注意见 [charts/kubestasis/README.md](charts/kubestasis/README.md)。
 伸缩决策自带 Prometheus 指标（`kubestasis_scaling_decisions_total` 等，查询示例见 `deploy/monitoring/recording-rules.yaml`），manager 的 metrics Service 开在 8080。
 
 ## 设计权衡
@@ -180,7 +180,7 @@ webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-man
 这一节记录**为什么这样做、放弃了什么**——代码能看出"做了什么"，看不出"为什么不是另一种做法"。
 
 **为什么明知 KEDA / Argo Rollouts / Kyverno 都存在，还要写一个？**
-因为想验证一个具体假设：把伸缩、自愈、准入收敛进**同一个** Reconcile 与状态机，是否能在"决策可审计"和"少一套控制面"上换到真实收益。验证方式不是论证，是数据——压测报告里那句"信号红利不是实现优劣"就是必须先被证伪或证实的命题，KEDA 组对照（同查询、同目标、同时间轴）是把它分开的手段。D2a 重复实验已经跑完：H1 未站住、5 个配对差方向一致反向（[d2a-results.md](docs/benchmark/d2a-results.md)），按 D2a 协议 §9 的写法，"D2a 若连 H1 都没站住，KEDA 臂没有对象"，所以 KEDA 对照当前不立项。如果结论是"不值得"，那也是一条有价值的失败记录；这个项目不承诺结论好看，只承诺可复算。
+因为想验证一个具体假设：把伸缩与自愈收敛进**同一个** Reconcile 与状态机，并由同一 manager 进程提供准入，是否能在"决策可审计"和"少一套控制面"上换到真实收益。准入本身是独立的同步 Webhook 请求，不参与 Reconcile。验证方式不是论证，是数据——压测报告里那句"信号红利不是实现优劣"就是必须先被证伪或证实的命题，KEDA 组对照（同查询、同目标、同时间轴）是把它分开的手段。D2a 重复实验已经跑完：H1 未站住、5 个配对差方向一致反向（[d2a-results.md](docs/benchmark/d2a-results.md)），按 D2a 协议 §9 的写法，"D2a 若连 H1 都没站住，KEDA 臂没有对象"，所以 KEDA 对照当前不立项。如果结论是"不值得"，那也是一条有价值的失败记录；这个项目不承诺结论好看，只承诺可复算。
 
 **为什么用迟滞带 + 冷却窗口，而不是单一阈值？**
 单一阈值在阈值附近必然抖动：副本数一变，每 Pod 负载就落到阈值另一侧，于是来回扩缩。迟滞带（默认 10%）给"不动"留出死区，冷却窗口（默认 120s）拦住刚扩完就缩的反射式操作，缩容还限制单次步长（20%）。代价是收敛慢于理想值——这是用一点响应速度换稳定性的**主动选择**，不是实现不出来。
@@ -189,7 +189,7 @@ webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-man
 `Update` 带整对象乐观锁，而 Deployment controller 会持续改 `status`，两边一撞就是 `the object has been modified`。改成"读-算-只 patch 变化字段-冲突重试"，把冲突从事务性问题降级为重试问题。没有换成 `Status().Update()` 单独走子资源，是因为我们要改的是 `spec`（副本数、镜像），不是状态。
 
 **为什么 `Scaling`/`Health` 是指针？**
-`omitempty` 对结构体不生效：值类型会把省略的字段序列化成零值对象，`minReplicas: 0` 直接被 CRD enum 拒掉。这不是理论问题，是真集群上第一轮 Reconcile 就炸出来的。指针让"未设置"和"设为零值"在序列化层面可区分。
+`omitempty` 对结构体不生效：值类型会把省略的字段序列化成零值对象，`minReplicas: 0` 会违反 CRD 的 `minimum: 1`。这不是理论问题，是真集群上第一轮 Reconcile 就炸出来的。指针让"未设置"和"设为零值"在序列化层面可区分。
 
 **为什么自愈要分三级，而不是直接回滚？**
 回滚是最贵、也最容易掩盖问题的动作。L1 扩容吸收瞬时压力、L2 摘除坏 Pod（可能是节点/网络的一过性问题）、只有冷却期内同故障复发才升级到 L3 回滚。分级让"能自愈的不发布"成为默认路径。
@@ -225,7 +225,7 @@ HOW-TO-START.md      从这套材料起步的步骤说明
 ```bash
 make run                 # 本地跑（连当前 kubeconfig）
 make manifests generate  # 重新生成 CRD/RBAC/DeepCopy
-go test ./... -cover     # 单元测试（151 用例）
+go test ./... -cover     # 单元测试（160 用例）
 ```
 
 ## Roadmap
@@ -235,7 +235,7 @@ go test ./... -cover     # 单元测试（151 用例）
 - [x] P0 脚手架：CRD + Reconcile 管理 Deployment/Service + Status/Conditions + Events
 - [x] P1 指标伸缩：Prometheus 多信号 + 冷却/迟滞（[实录](docs/demo/01-scaling.md)）
 - [x] P2 分级自愈 + 金丝雀回滚（[实录](docs/demo/02-self-healing.md)，CI 回归）
-- [x] P3 Admission Webhook + cosign 签名 + Kyverno 策略
+- [x] P3 Admission Webhook + cosign 签名；Kyverno 策略文件已入库，未做集群实测
 - [x] P4 手写 mini-Informer（[设计笔记](pkg/miniinformer/README.md)）
 - [x] 压测对比 vs 原生 HPA（[报告](docs/benchmark/hpa-vs-kubestasis.md)）
 - [x] Helm Chart（`helm upgrade --install` 真集群验证，含自签/cert-manager 双证书方案）

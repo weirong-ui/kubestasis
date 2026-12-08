@@ -157,7 +157,7 @@ func TestInspect_AppLevelRestartThreshold(t *testing.T) {
 		t.Fatal("restartCount=3 with CR threshold=2 must be flagged")
 	}
 
-	// 对照组：不配 CR 阈值时，restartCount=3 < 引擎默认 5，不报
+	// 对照组：配置 health 但不设阈值时，restartCount=3 < 引擎默认 5，不报
 	app2 := newApp("demo2", 1)
 	pod2 := newPod("p2", "demo2", func(cs *corev1.ContainerStatus) { cs.RestartCount = 3 })
 	c2 := fake.NewClientBuilder().WithScheme(newScheme(t)).WithObjects(app2, pod2).Build()

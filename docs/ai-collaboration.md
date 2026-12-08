@@ -27,8 +27,8 @@ README 里原来有一张分工表，按模块写哪些代码由 AI 起草，并
 
 ## 不写什么
 
-不区分哪一行是谁写的，没有证据能支持这种区分，也不写「逐行改」「我定语义」这类动作描述：动作查不了，结果能查。最后两条记录里出错的都是门和文档本身，留着比删掉有用。没有证据的地方照 [STATUS §七](STATUS.md) 标未实测：D2a 十轮没跑、KEDA 对照没做；双副本选主已在 11-25 补上实测（[ha-verification.md](ha-verification.md)），脑裂与节点级容灾仍未验证。
+不区分哪一行是谁写的，没有证据能支持这种区分，也不写「逐行改」「我定语义」这类动作描述：动作查不了，结果能查。最后两条记录里出错的都是门和文档本身，留着比删掉有用。没有证据的地方照 [STATUS §七](STATUS.md) 标未实测：D2a 重复实验已跑完（H1 未站住，见 [结果](benchmark/d2a-results.md)）、KEDA 对照按协议不立项；双副本选主已在 11-25 补上实测（[ha-verification.md](ha-verification.md)），脑裂与节点级容灾仍未验证。
 
 ## 边界
 
-这份记录只说明问题怎么被发现，不证明代码正确，也不构成端到端弹性或统计结论。压测是单节点单次运行，方差还没补齐，见 [variance-precheck.md](benchmark/variance-precheck.md)；重复实验的判定线在 [d2a-protocol.md](benchmark/d2a-protocol.md)，一轮数据都还没跑。
+这份记录只说明问题怎么被发现，不证明代码正确，也不构成端到端弹性或统计结论。压测是单节点单次运行，方差还没补齐，见 [variance-precheck.md](benchmark/variance-precheck.md)；重复实验的判定线在 [d2a-protocol.md](benchmark/d2a-protocol.md)，结果见 [d2a-results.md](benchmark/d2a-results.md)。

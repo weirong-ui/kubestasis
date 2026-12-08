@@ -253,10 +253,11 @@ func (e *Engine) CheckCanary(ctx context.Context, app *appsv1alpha1.App) bool {
 
 // Apply 执行自愈动作（一次只执行一级），并处理升级逻辑：
 // 冷却期内同一故障再次出现 → 升级到下一级；已到 L3 且在冷却期内 → 不动作（观察中）。
+// 未配置 health 或 strategy=observability-only 时只允许 Inspect 记录证据，不执行动作。
 func (e *Engine) Apply(ctx context.Context, c client.Client, app *appsv1alpha1.App,
 	deploy *appsv1.Deployment, report Report) (*Action, error) {
 
-	if !report.Unhealthy {
+	if app.Spec.Health == nil || app.Spec.Health.Strategy == appsv1alpha1.StrategyObservabilityOnly || !report.Unhealthy {
 		return nil, nil
 	}
 

@@ -22,7 +22,7 @@ RUN go mod download
 COPY api/ api/
 COPY cmd/ cmd/
 COPY internal/ internal/
-# pkg/ 随 P4（手写 mini-Informer）落地后再加进来
+# 当前二进制只依赖 api/、cmd/ 与 internal/；pkg/miniinformer 是独立学习模块
 
 # CGO_ENABLED=0：产物是纯静态二进制，才能塞进 distroless/static
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
