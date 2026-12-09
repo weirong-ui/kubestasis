@@ -17,7 +17,7 @@ jobs:
       - name: Check required docs exist
         run: |
           set -e
-          for f in README.md LICENSE docs/DESIGN.md docs/ROADMAP.md docs/STATUS.md \
+          for f in README.md LICENSE CONTRIBUTING.md docs/DESIGN.md docs/ROADMAP.md docs/STATUS.md \
                    docs/ha-verification.md \
                    juejin/00-系列文章规划.md config/samples/app_v1alpha1_app.yaml; do
             test -f "$f" || { echo "missing: $f"; exit 1; }
