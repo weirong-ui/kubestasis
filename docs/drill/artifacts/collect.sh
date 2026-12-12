@@ -29,7 +29,7 @@ end=$(( $(date +%s) + DUR ))
     exists=no
     [ -n "$pod" ] && $K -n "$NS" get pod "$pod" >/dev/null 2>&1 && exists=yes
     read -r rep cur < <($K -n "$NS" get app "$APP" -o jsonpath='{.spec.replicas} {.status.currentReplicas}' 2>/dev/null || echo "? ?")
-    pods=$($K -n "$NS" get pods -l "app.kubernetes.io/instance=$RELEASE" --no-headers 2>/dev/null | wc -l | tr -d ' ')
+    pods=$($K -n "$NS" get pods -l "app.kubernetes.io/instance=$RELEASE" --no-headers 2>/dev/null | wc -l | tr -d ' ') || pods="?"
     echo "$ts,$pod,$exists,${rep:-?},${cur:-?},${pods:-?}" >> "$OUT/samples.csv"
     sleep 1
   done ) &

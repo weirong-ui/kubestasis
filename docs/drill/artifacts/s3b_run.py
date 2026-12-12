@@ -12,7 +12,7 @@ d.ART = "/home/ubuntu/drill/artifacts-s3b"
 time.sleep(12)
 d.log("S3B_START " + d.state())
 p, n = d.leader()
-d.log("S3B_INJECT partition_full leader=" + p + " node=" + n + " ip=" + d.NODE_IP[n])
+d.log("S3B_INJECT partition_full leader=" + p + " node=" + n)
 d.reset_app()
 d.log("S3B reset replicas=1")
 d.worker(n, "iptables -I OUTPUT 1 -p tcp -d 172.19.0.7 --dport 6443 -j DROP; "

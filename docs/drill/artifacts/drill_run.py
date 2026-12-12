@@ -5,20 +5,22 @@
 注入与恢复时刻同时打印并追加到远端 artifacts/injections.txt。
 """
 import datetime
+import json
 import os
 import pathlib
 import subprocess
 import sys
 import time
 
+# 公网 IP 不在公开仓库里登记，按环境注入：
+#   DRILL_CP       control-plane 公网 IP
+#   DRILL_NODES    JSON 字典，键为节点 hostname，值为对应公网 IP
+#   DRILL_SSH_KEY  SSH 私钥路径，默认 ~/.ssh/kubestasis_vllm_tencent
+# 节点名与内网地址见 docs/drill/node-failure-drill.md §二。
 KEY = os.environ.get("DRILL_SSH_KEY", str(pathlib.Path.home() / ".ssh" / "kubestasis_vllm_tencent"))
-CP = "150.109.72.110"
+CP = os.environ["DRILL_CP"]
 ART = "/home/ubuntu/drill/artifacts"
-NODE_IP = {
-    "vm-0-13-ubuntu": "43.132.230.94",
-    "vm-0-2-ubuntu": "43.154.199.108",
-    "vm-0-7-ubuntu": "150.109.72.110",
-}
+NODE_IP = json.loads(os.environ["DRILL_NODES"])
 K = "kubectl --request-timeout=5s -n kubestasis-drill"
 
 
@@ -89,7 +91,7 @@ def stage1():
 
     # S1 节点级故障：停 kubelet 与 containerd
     p, n = leader()
-    log("S1_INJECT node_failure leader=" + p + " node=" + n + " ip=" + NODE_IP[n])
+    log("S1_INJECT node_failure leader=" + p + " node=" + n)
     reset_app()
     log("S1 reset replicas=1")
     worker(n, "systemctl stop kubelet; systemctl stop containerd")
@@ -102,7 +104,7 @@ def stage1():
 
     # S2 冻结 leader 进程（SIGSTOP / SIGCONT）
     p, n = leader()
-    log("S2_INJECT sigstop leader=" + p + " node=" + n + " ip=" + NODE_IP[n])
+    log("S2_INJECT sigstop leader=" + p + " node=" + n)
     reset_app()
     log("S2 reset replicas=1")
     worker(n, "kill -STOP $(pgrep -x kubestasis)")
@@ -118,7 +120,7 @@ def stage1():
 def stage2():
     # S3 网络分区：切断 leader 所在 worker 到 apiserver
     p, n = leader()
-    log("S3_INJECT partition leader=" + p + " node=" + n + " ip=" + NODE_IP[n])
+    log("S3_INJECT partition leader=" + p + " node=" + n)
     reset_app()
     log("S3 reset replicas=1")
     worker(n, "iptables -I OUTPUT 1 -p tcp -d 10.96.0.1 --dport 443 -j DROP; "

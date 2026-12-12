@@ -146,4 +146,8 @@ python docs/drill/artifacts/analyze.py docs/drill/artifacts
 python docs/drill/artifacts/analyze.py docs/drill/artifacts/s3b
 ```
 
-同目录下的 `deploy.sh`、`collect.sh`、`drill_run.py`、`s3b_run.py` 是这轮部署、采集与注入编排的原始脚本，`injections.txt` 记了每次注入与恢复的 UTC 时刻。复算与判定口径都不修改任何产物。
+同目录下的 `deploy.sh`、`collect.sh`、`drill_run.py`、`s3b_run.py` 是这轮部署、采集与注入编排的脚本，`injections.txt` 记了每次注入与恢复的 UTC 时刻。
+
+交付时做了脱敏，脚本不再是采集时运行的原始版本：`drill_run.py` 里的三个公网 IP 改为按环境注入（`DRILL_CP` 是 control-plane 公网 IP，`DRILL_NODES` 是 hostname → 公网 IP 的 JSON 字典，`DRILL_SSH_KEY` 可覆盖密钥路径），日志不再输出 `ip=`；两批 `injections.txt` 的 `ip=` 值替换为 `[redacted]`，节点名与时刻不变。另给 `collect.sh` 的 `pods` 列加了 `|| pods="?"` 兜底，kubectl 失败时记 `?` 而不是 0。
+
+脱敏只替换 IP 字面量并去掉日志里的 IP 输出，注入逻辑、时刻、判定口径和所有 CSV 数值未改；复算与判定口径都不修改任何产物。要重跑注入，按上面三个环境变量填自己的机器拓扑即可，节点名与内网地址的登记见 §二。
