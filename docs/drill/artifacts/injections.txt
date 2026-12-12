@@ -1,0 +1,20 @@
+2026-12-12T10:29:33Z STAGE1_START baseline
+2026-12-12T10:29:36Z BASELINE reset replicas=1
+2026-12-12T10:30:17Z BASELINE_END 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-z9bf7_57d6b241-3350-4772-8a22-365773aa6304
+2026-12-12T10:30:20Z S1_INJECT node_failure leader=drill-kubestasis-644b6fffff-z9bf7 node=vm-0-13-ubuntu ip=43.132.230.94
+2026-12-12T10:30:21Z S1 reset replicas=1
+2026-12-12T10:32:06Z S1_OBSERVED 2 1 Stable | vm-0-13-ubuntu NotReady | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-z9bf7_57d6b241-3350-4772-8a22-365773aa6304
+2026-12-12T10:32:09Z S1_RECOVER started containerd+kubelet
+2026-12-12T10:33:27Z S1_SETTLED 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-z9bf7_3da124bb-f7ce-407c-9edb-6a98d9543544
+2026-12-12T10:33:29Z S2_INJECT sigstop leader=drill-kubestasis-644b6fffff-z9bf7 node=vm-0-13-ubuntu ip=43.132.230.94
+2026-12-12T10:33:31Z S2 reset replicas=1
+2026-12-12T10:35:00Z S2_OBSERVED 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9
+2026-12-12T10:35:03Z S2_RECOVER sent SIGCONT
+2026-12-12T10:36:20Z S2_SETTLED 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9
+2026-12-12T10:36:22Z STAGE1_END 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9
+2026-12-12T10:36:37Z S3_INJECT partition leader=drill-kubestasis-644b6fffff-c29km node=vm-0-2-ubuntu ip=43.154.199.108
+2026-12-12T10:36:40Z S3 reset replicas=1
+2026-12-12T10:38:21Z S3_OBSERVED 2 1 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu NotReady | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9
+2026-12-12T10:38:23Z S3_RECOVER rules removed
+2026-12-12T10:39:50Z S3_SETTLED 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9
+2026-12-12T10:40:27Z STAGE2_END final 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9

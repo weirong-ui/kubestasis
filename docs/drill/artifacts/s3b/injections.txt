@@ -1,0 +1,6 @@
+2026-12-12T10:45:38Z S3B_START 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9
+2026-12-12T10:45:40Z S3B_INJECT partition_full leader=drill-kubestasis-644b6fffff-c29km node=vm-0-2-ubuntu ip=43.154.199.108
+2026-12-12T10:45:42Z S3B reset replicas=1
+2026-12-12T10:47:45Z S3B_OBSERVED 2 1 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu NotReady | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-z9bf7_ef7cfd4c-3d19-4859-84cb-f9942fb573b8
+2026-12-12T10:47:48Z S3B_RECOVER rules removed
+2026-12-12T10:49:34Z S3B_END final 2 2 Stable | vm-0-13-ubuntu Ready | vm-0-2-ubuntu Ready | vm-0-7-ubuntu Ready | lease=drill-kubestasis-644b6fffff-z9bf7_ef7cfd4c-3d19-4859-84cb-f9942fb573b8

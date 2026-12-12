@@ -1,0 +1,14 @@
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                   SELECTOR
+deployment.apps/drill-app          2/2     2            2           15m   drill-app    kubestasis-demoapp:v1                                                    app=drill-app,app.kubernetes.io/managed-by=kubestasis
+deployment.apps/drill-kubestasis   2/2     2            2           15m   manager      ghcr.io/weirong-ui/kubestasis:b319dbce48544c61231b93316595af301910f670   app.kubernetes.io/instance=drill,app.kubernetes.io/name=kubestasis,control-plane=controller-manager
+deployment.apps/fakeprom           1/1     1            1           16m   fakeprom     nginx:1.27-alpine                                                        app=fakeprom
+
+NAME                                    READY   STATUS    RESTARTS        AGE     IP           NODE             NOMINATED NODE   READINESS GATES
+pod/drill-app-6b8bb68b74-w65tk          1/1     Running   0               10m     10.244.2.6   vm-0-2-ubuntu    <none>           <none>
+pod/drill-app-6b8bb68b74-zwmb2          1/1     Running   0               4m38s   10.244.1.7   vm-0-13-ubuntu   <none>           <none>
+pod/drill-kubestasis-644b6fffff-c29km   1/1     Running   0               15m     10.244.2.3   vm-0-2-ubuntu    <none>           <none>
+pod/drill-kubestasis-644b6fffff-z9bf7   1/1     Running   2 (6m51s ago)   15m     10.244.1.5   vm-0-13-ubuntu   <none>           <none>
+pod/fakeprom-f4bddfc87-vrk4t            1/1     Running   0               16m     10.244.2.2   vm-0-2-ubuntu    <none>           <none>
+
+NAME                          PHASE    READY   DESIRED   IMAGE
+app.kubestasis.io/drill-app   Stable   2       2         kubestasis-demoapp:v1

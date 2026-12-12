@@ -1,0 +1,27 @@
+----- drill-kubestasis-644b6fffff-c29km
+2026-12-12T10:25:27Z	INFO	setup	scaling & canary enabled	{"prometheus": "http://fakeprom.kubestasis-drill.svc:9090", "window": "1m"}
+2026-12-12T10:25:27Z	INFO	setup	starting KubeStasis manager
+2026-12-12T10:25:27Z	INFO	controller-runtime.metrics	Starting metrics server
+2026-12-12T10:25:27Z	INFO	starting server	{"name": "health probe", "addr": "[::]:8081"}
+2026-12-12T10:25:27Z	INFO	controller-runtime.metrics	Serving metrics server	{"bindAddress": ":8080", "secure": false}
+I1212 10:25:27.211422       1 leaderelection.go:254] attempting to acquire leader lease kubestasis-drill/kubestasis.io...
+I1212 10:33:49.318614       1 leaderelection.go:268] successfully acquired lease kubestasis-drill/kubestasis.io
+2026-12-12T10:33:49Z	DEBUG	events	drill-kubestasis-644b6fffff-c29km_2f04c988-55f9-4cce-827b-79167166d8a9 became leader	{"type": "Normal", "object": {"kind":"Lease","namespace":"kubestasis-drill","name":"kubestasis.io","uid":"bd613e88-d1cf-4d8b-8964-b2f4153e0e08","apiVersion":"coordination.k8s.io/v1","resourceVersion":"2888"}, "reason": "LeaderElection"}
+2026-12-12T10:33:49Z	INFO	Starting EventSource	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "source": "kind source: *v1alpha1.App"}
+2026-12-12T10:33:49Z	INFO	Starting EventSource	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "source": "kind source: *v1.Deployment"}
+2026-12-12T10:33:49Z	INFO	Starting EventSource	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "source": "kind source: *v1.Service"}
+2026-12-12T10:33:49Z	INFO	Starting Controller	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App"}
+2026-12-12T10:33:49Z	INFO	Starting workers	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "worker count": 1}
+2026-12-12T10:33:49Z	DEBUG	events	app available: 2/2 replicas ready	{"type": "Normal", "object": {"kind":"App","namespace":"kubestasis-drill","name":"drill-app","uid":"23915157-0d74-4dc8-b5c8-90fd9746d816","apiVersion":"kubestasis.io/v1alpha1","resourceVersion":"2891"}, "reason": "KubeStasisReconcile"}
+2026-12-12T10:36:40Z	INFO	scaled	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "App": {"name":"drill-app","namespace":"kubestasis-drill"}, "namespace": "kubestasis-drill", "name": "drill-app", "reconcileID": "bea237d1-b493-414b-b0f0-fc8b9b257e75", "from": 1, "to": 2}
+2026-12-12T10:36:40Z	DEBUG	events	ScaleUp: 1 -> 2 (load above targets)	{"type": "Normal", "object": {"kind":"App","namespace":"kubestasis-drill","name":"drill-app","uid":"23915157-0d74-4dc8-b5c8-90fd9746d816","apiVersion":"kubestasis.io/v1alpha1","resourceVersion":"3275"}, "reason": "KubeStasisScaleUp"}
+2026-12-12T10:36:40Z	INFO	conflict on write, backing off (not an error)	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "App": {"name":"drill-app","namespace":"kubestasis-drill"}, "namespace": "kubestasis-drill", "name": "drill-app", "reconcileID": "a860db11-9f85-4e91-a46a-ce6d047edb75", "op": "ensure deployment"}
+2026-12-12T10:36:51Z	DEBUG	events	app available: 2/2 replicas ready	{"type": "Normal", "object": {"kind":"App","namespace":"kubestasis-drill","name":"drill-app","uid":"23915157-0d74-4dc8-b5c8-90fd9746d816","apiVersion":"kubestasis.io/v1alpha1","resourceVersion":"3346"}, "reason": "KubeStasisReconcile"}
+2026-12-12T10:38:32Z	DEBUG	events	app available: 2/2 replicas ready	{"type": "Normal", "object": {"kind":"App","namespace":"kubestasis-drill","name":"drill-app","uid":"23915157-0d74-4dc8-b5c8-90fd9746d816","apiVersion":"kubestasis.io/v1alpha1","resourceVersion":"3602"}, "reason": "KubeStasisReconcile"}
+----- drill-kubestasis-644b6fffff-z9bf7
+2026-12-12T10:34:27Z	INFO	setup	scaling & canary enabled	{"prometheus": "http://fakeprom.kubestasis-drill.svc:9090", "window": "1m"}
+2026-12-12T10:34:27Z	INFO	setup	starting KubeStasis manager
+2026-12-12T10:34:27Z	INFO	controller-runtime.metrics	Starting metrics server
+2026-12-12T10:34:27Z	INFO	starting server	{"name": "health probe", "addr": "[::]:8081"}
+2026-12-12T10:34:27Z	INFO	controller-runtime.metrics	Serving metrics server	{"bindAddress": ":8080", "secure": false}
+I1212 10:34:27.681328       1 leaderelection.go:254] attempting to acquire leader lease kubestasis-drill/kubestasis.io...

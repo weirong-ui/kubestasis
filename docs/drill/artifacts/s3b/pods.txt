@@ -1,0 +1,26 @@
+----- drill-kubestasis-644b6fffff-c29km
+2026-12-12T10:45:57Z	INFO	setup	scaling & canary enabled	{"prometheus": "http://fakeprom.kubestasis-drill.svc:9090", "window": "1m"}
+2026-12-12T10:45:57Z	INFO	setup	starting KubeStasis manager
+2026-12-12T10:45:57Z	INFO	controller-runtime.metrics	Starting metrics server
+2026-12-12T10:45:57Z	INFO	controller-runtime.metrics	Serving metrics server	{"bindAddress": ":8080", "secure": false}
+2026-12-12T10:45:57Z	INFO	starting server	{"name": "health probe", "addr": "[::]:8081"}
+I1212 10:45:57.423413       1 leaderelection.go:254] attempting to acquire leader lease kubestasis-drill/kubestasis.io...
+E1212 10:46:27.423867       1 leaderelection.go:436] error retrieving resource lock kubestasis-drill/kubestasis.io: Get "https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/kubestasis-drill/leases/kubestasis.io": dial tcp 10.96.0.1:443: i/o timeout
+E1212 10:47:00.199686       1 leaderelection.go:436] error retrieving resource lock kubestasis-drill/kubestasis.io: Get "https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/kubestasis-drill/leases/kubestasis.io": dial tcp 10.96.0.1:443: i/o timeout
+E1212 10:47:34.312912       1 leaderelection.go:436] error retrieving resource lock kubestasis-drill/kubestasis.io: Get "https://10.96.0.1:443/apis/coordination.k8s.io/v1/namespaces/kubestasis-drill/leases/kubestasis.io": dial tcp 10.96.0.1:443: i/o timeout
+----- drill-kubestasis-644b6fffff-z9bf7
+2026-12-12T10:34:27Z	INFO	setup	scaling & canary enabled	{"prometheus": "http://fakeprom.kubestasis-drill.svc:9090", "window": "1m"}
+2026-12-12T10:34:27Z	INFO	setup	starting KubeStasis manager
+2026-12-12T10:34:27Z	INFO	controller-runtime.metrics	Starting metrics server
+2026-12-12T10:34:27Z	INFO	starting server	{"name": "health probe", "addr": "[::]:8081"}
+2026-12-12T10:34:27Z	INFO	controller-runtime.metrics	Serving metrics server	{"bindAddress": ":8080", "secure": false}
+I1212 10:34:27.681328       1 leaderelection.go:254] attempting to acquire leader lease kubestasis-drill/kubestasis.io...
+I1212 10:46:01.339320       1 leaderelection.go:268] successfully acquired lease kubestasis-drill/kubestasis.io
+2026-12-12T10:46:01Z	DEBUG	events	drill-kubestasis-644b6fffff-z9bf7_ef7cfd4c-3d19-4859-84cb-f9942fb573b8 became leader	{"type": "Normal", "object": {"kind":"Lease","namespace":"kubestasis-drill","name":"kubestasis.io","uid":"bd613e88-d1cf-4d8b-8964-b2f4153e0e08","apiVersion":"coordination.k8s.io/v1","resourceVersion":"4593"}, "reason": "LeaderElection"}
+2026-12-12T10:46:01Z	INFO	Starting EventSource	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "source": "kind source: *v1alpha1.App"}
+2026-12-12T10:46:01Z	INFO	Starting EventSource	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "source": "kind source: *v1.Deployment"}
+2026-12-12T10:46:01Z	INFO	Starting EventSource	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "source": "kind source: *v1.Service"}
+2026-12-12T10:46:01Z	INFO	Starting Controller	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App"}
+2026-12-12T10:46:01Z	INFO	Starting workers	{"controller": "app", "controllerGroup": "kubestasis.io", "controllerKind": "App", "worker count": 1}
+2026-12-12T10:46:01Z	DEBUG	events	app available: 2/2 replicas ready	{"type": "Normal", "object": {"kind":"App","namespace":"kubestasis-drill","name":"drill-app","uid":"23915157-0d74-4dc8-b5c8-90fd9746d816","apiVersion":"kubestasis.io/v1alpha1","resourceVersion":"4596"}, "reason": "KubeStasisReconcile"}
+2026-12-12T10:47:49Z	DEBUG	events	app available: 2/2 replicas ready	{"type": "Normal", "object": {"kind":"App","namespace":"kubestasis-drill","name":"drill-app","uid":"23915157-0d74-4dc8-b5c8-90fd9746d816","apiVersion":"kubestasis.io/v1alpha1","resourceVersion":"4863"}, "reason": "KubeStasisReconcile"}

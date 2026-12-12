@@ -82,4 +82,68 @@ App 沿用 `hack/ha-verify.sh` 的配置：`cooldownSeconds: 0`、`scaleDownStab
 
 ## 八、结果
 
-采集前留空，采集结束后补写。
+判定线以 `8d15283`（2026-12-12T18:23:04+08:00）提交，早于两批采集。该提交只改文档与 CI 必需文件列表，控制器二进制仍与 §二 登记的 `b319dbc` 一致：两个 manager Pod 的 `imageID` 都是 `sha256:f69caed54cd96ed873c109e0d69f8a8c5c712c4fa6c97ab88af0b750c6995e12`，与 GHCR 上该 tag 的 amd64 config digest 相同，`image` 字段就是登记的完整 tag。
+
+采集分两批，脚本与产物都在 [docs/drill/artifacts/](artifacts/)：
+
+| 批次 | 窗口（UTC） | 采样 | 内容 |
+|---|---|---|---|
+| 主窗口 | 10:29:14 – 10:41:13（720s） | 621 个 1s 点、272 个 5s 决策区间、1848 行节点状态 | 基线 + S1 节点宕 + S2 SIGSTOP + S3 网络分区 |
+| S3b | 10:45:23 – 10:49:22（240s） | 206 个 1s 点、94 个 5s 决策区间、615 行节点状态 | 把 D5 的分区规则下到 Pod 流量实际经过的链之后补跑 |
+
+两批采样最大间隔分别是 1.31s 和 1.305s，没有超过 10 秒的中断。集群里没有别的 KubeStasis manager；App 全程 `Stable`，没进 `Healing` 或 `RollingBack`；所有注入都在观察窗内恢复，最终三节点 Ready、App 2/2。§五 五条判废规则零触发。
+
+### 8.1 逐项结论
+
+| 编号 | 实测 | 结论 |
+|---|---|---|
+| D1 反亲和真实分散 | 两个 manager Pod 分别落在 `vm-0-13-ubuntu` 与 `vm-0-2-ubuntu`，主窗口 `nodes.csv` 各 616 行、S3b 各 205 行；control-plane 上始终没有 manager（对应 616 / 205 行空值） | 满足 |
+| D2 节点级接管 | S1 在 10:30:20 停掉 leader 所在 worker 的 kubelet 与 containerd，节点 10:31:10 `Unknown`、10:32:11 `True`；45s 内 lease 未易主，**按判定线记为异常** | 异常，但成因是注入边界，见 8.2 |
+| D3 不重复执行 | 主窗口 272 个区间、S3b 94 个区间，两个 Pod 决策计数同时增长均为 0 次；`spec.replicas` 全程恒为 2，峰值 2；ScaleUp 决策峰值合计主窗口 4 次（`z9bf7` 3 + `c29km` 1）、S3b 2 次 | 满足 |
+| D4 SIGSTOP 冻结 leader | 10:33:29 注入，10:33:49 lease 从 `z9bf7` 切到 `c29km`，20s（判定线 45s）；`pods.txt` 里 `10:33:49.318614 successfully acquired lease` 与 `became leader` 事件同秒；SIGCONT 后 holder 保持 `c29km`，旧 leader 没抢回 | 满足 |
+| D5 网络分区 | S3 在 10:36:37 只在宿主机 `OUTPUT` 链加 DROP，节点 10:37:30 `Unknown`、10:38:27 `True`，但 lease 未易主，**按判定线记为异常** | 异常，成因见 8.2；S3b 补齐 |
+| D6 恢复后收敛 | S1 与 S3 恢复后 `currentReplicas` 都从 1 回到 2；主窗口收尾和 S3b 收尾（10:49:34）均为 2/2 `Stable` | 满足 |
+| D7 standby 决策计数 | `c29km` 在 10:33:56 之前恒为 0，`z9bf7` 在 10:33:36 之后恒为 0，按 Pod 取数才能看到真实决策量 | 只记录不判定 |
+
+`lease.txt` 收尾时 `leaseDurationSeconds: 15`、`leaseTransitions: 2`、`renewTime: 10:41:18`，与 20 秒接管和 15 秒租约期的默认参数对得上。
+
+### 8.2 两次「未易主」不是控制器没接管
+
+D2 和 D5 都按判定线记了异常，但证据表明这两次 leader 一直在正常续约，接管路径根本没有被触发：
+
+- **S1**：`z9bf7` 的决策计数在 10:31:12 到 10:32:08 期间从 51 涨到 58，节点 `Unknown` 的整整 61 秒里没有停过。`systemctl stop containerd` 没有终止已运行的容器进程，Pod 网络也不依赖 kubelet，所以 leader 仍能连 apiserver、仍能 reconcile。lease 收尾 `renewTime` 是 10:41:18，说明它此后也一直在续约。节点心跳丢了，控制面连接没丢。
+- **S3**：`c29km` 的决策计数在 10:36:40 到 10:38:13 期间从 14 涨到 31。宿主机 `OUTPUT` 链只管宿主机自己发出的包，Pod 发出的包经 veth 进来后走 `PREROUTING` / `FORWARD`，因此规则只切断了 kubelet 心跳（节点 `Unknown`），leader 到 apiserver 的续约照常。
+
+这两格的异常来自注入手段的边界，不是控制器缺陷，也不是判定线写错。判定线没有改，异常照记，成因单列在这里。真正触发过接管的是 S2 和补充的 S3b。
+
+还有一个口径上的旁证：`events.txt` 里只有 3 条 `KubeStasisScaleUp`（10:30:21、10:33:31、10:36:40），而决策计数器给出的 ScaleUp 是 4 次。EventRecorder 把相同 message 的事件聚合了，`ha-verification.md` §五 那个坑在三节点上照样成立，判定次数继续用计数器。
+
+### 8.3 S3b：把分区做完整
+
+S3b 在 10:45:40 同时往 `OUTPUT` 和 `FORWARD` 链插 DROP 到 `172.19.0.7:6443` 的规则，10:47:48 删除。注入时刻与判定口径仍用 D5，不改判定线；这一轮是 S3 暴露规则下错链之后补跑的，产物单独放在 [artifacts/s3b/](artifacts/s3b/)。
+
+- 10:46:01 lease 从 `c29km` 切到 `z9bf7`，**接管 21s**（判定线 45s）。`pods.txt` 里 `10:46:01.339320 successfully acquired lease` 与 `became leader` 事件同秒。
+- 被隔离的 leader 日志给出直接证据：`10:46:27`、`10:47:00`、`10:47:34` 三条 `error retrieving resource lock ... Get "https://10.96.0.1:443/...": dial tcp 10.96.0.1:443: i/o timeout`。它确实连不上 apiserver，续约停了。
+- 节点 `vm-0-2-ubuntu` 10:46:35 `Unknown`，恢复规则后 10:47:56 `True`；10:49:34 收尾是 2/2 `Stable`，lease 仍指 `z9bf7`，旧 leader 恢复后没有抢回去。
+- 94 个决策区间里两个 Pod 同时增长 0 次，`spec.replicas` 恒为 2。完整分区下没有出现双 leader。
+
+`c29km` 的计数在 10:45:59 变成 0 且此后不再出现，对应 apiserver 的 pods/proxy 已无法到达被隔离的 leader Pod；`z9bf7` 从 10:46:04 开始计数增长，接上了接管后的决策。
+
+### 8.4 边界
+
+这批结果只描述上面两批采集窗口里、这套镜像与集群版本下的轨迹。不做检验、不补 p 值、不宣称显著或因果，也不拿它去改 D2a 与稳定窗口扫描的判定线或结论；`docs/benchmark/` 下一字未动。
+
+演练补上的是 `ha-verification.md` §六 里的三格：多节点反亲和真实分散（D1）、进程冻结与网络分区下的选主语义（D4、S3b）、节点级故障下的工作负载行为（D2、D6）。没有补上的：控制面组件自身容灾、冷却与稳定窗口、自愈分级、Webhook 双副本准入、以及压测结论的混部与真实流量回放边界，理由见 §七。
+
+S1 和 S3 保留在产物里，跟 `ha-verification.md` 保留判定式冲突那一轮的做法一样：把注入手段的边界留下来，比只留跑顺的那一轮有用。
+
+### 8.5 复算
+
+`artifacts/analyze.py` 只读复算两批 CSV，输出时间窗、注入时刻、lease 变化点、节点状态区间、按 Pod 的决策计数峰值、D3 同时增长区间和计数变化点：
+
+```bash
+python docs/drill/artifacts/analyze.py docs/drill/artifacts
+python docs/drill/artifacts/analyze.py docs/drill/artifacts/s3b
+```
+
+同目录下的 `deploy.sh`、`collect.sh`、`drill_run.py`、`s3b_run.py` 是这轮部署、采集与注入编排的原始脚本，`injections.txt` 记了每次注入与恢复的 UTC 时刻。复算与判定口径都不修改任何产物。

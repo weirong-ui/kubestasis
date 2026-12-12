@@ -1,0 +1,19 @@
+apiVersion: v1
+items:
+- apiVersion: coordination.k8s.io/v1
+  kind: Lease
+  metadata:
+    creationTimestamp: "2026-12-12T10:25:27Z"
+    name: kubestasis.io
+    namespace: kubestasis-drill
+    resourceVersion: "5076"
+    uid: bd613e88-d1cf-4d8b-8964-b2f4153e0e08
+  spec:
+    acquireTime: "2026-12-12T10:46:01.335157Z"
+    holderIdentity: drill-kubestasis-644b6fffff-z9bf7_ef7cfd4c-3d19-4859-84cb-f9942fb573b8
+    leaseDurationSeconds: 15
+    leaseTransitions: 3
+    renewTime: "2026-12-12T10:49:23.744977Z"
+kind: List
+metadata:
+  resourceVersion: ""

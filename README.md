@@ -263,6 +263,7 @@ go test ./... -cover     # 单元测试（160 用例）
 详细的逐条状态、已知坑、不解决的问题：[docs/STATUS.md](docs/STATUS.md)。
 AI 参与方式与缺陷的可核验记录：[docs/ai-collaboration.md](docs/ai-collaboration.md)。
 控制面双副本的选主、接管与"不重复执行"验证：[docs/ha-verification.md](docs/ha-verification.md)。
+三节点 kubeadm 故障演练（节点级容灾、进程冻结与网络分区、反亲和真实分散）：[docs/drill/node-failure-drill.md](docs/drill/node-failure-drill.md)。
 想提 PR 或改文档先读：[CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## License
