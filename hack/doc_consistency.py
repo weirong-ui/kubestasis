@@ -120,6 +120,17 @@ REALITY = [
      r"双副本下的选主接管[^\n]{0,30}从未实测"),
     ("docs/lab/ha-20261125-145018/summary.txt", "README.md",
      r"leaderElection 已开但双副本切换未验证"),
+    # 2026-12-13 外部评审：12-12 三节点演练已补上 ha-verification §六 的前三条
+    # 残余，README「不要用它的情况」、STATUS §七、ai-collaboration「不写什么」
+    # 却还写着「都未验证 / 没验证」。docs 门原先只查链接有效性，这类语义矛盾查
+    # 不出来；沿用第 2 类的做法，产物在就不许说没做。窄匹配避免误伤仍然成立的
+    # 「webhook 双副本准入仍不覆盖」和台账里的历史记录。
+    ("docs/drill/node-failure-drill.md", "README.md",
+     r"(脑裂|节点级容灾|多节点反亲和)[^\n]{0,60}(都?没验证|都?未验证|尚未验证|仍未验证)"),
+    ("docs/drill/node-failure-drill.md", "docs/STATUS.md",
+     r"(脑裂|节点级容灾|多节点反亲和)[^\n]{0,60}(都?没验证|都?未验证|尚未验证|仍未验证)"),
+    ("docs/drill/node-failure-drill.md", "docs/ai-collaboration.md",
+     r"(脑裂|节点级容灾|多节点反亲和)[^\n]{0,60}(都?没验证|都?未验证|尚未验证|仍未验证)"),
 ]
 
 for artifact, doc, pattern in REALITY:
@@ -129,6 +140,10 @@ for artifact, doc, pattern in REALITY:
     if not p.exists():
         continue
     for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        # 带日期的台账行是 append-only 的当天记录，经常要引用被修掉的旧措辞
+        # （12-13 台账就引了「都没验证」原句），和第 1 类的历史豁免同理。
+        if DATE_ROW.match(line.strip()):
+            continue
         if re.search(pattern, line, flags=re.IGNORECASE):
             errors.append(
                 f"{doc}:{i} 仍称未完成，但 {artifact} 已存在 —— {line.strip()[:100]}"

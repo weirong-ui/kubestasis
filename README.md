@@ -50,7 +50,7 @@ CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 160 用例 +
 | 情况 | 为什么 | 该用什么 |
 |---|---|---|
 | 团队已经在用 KEDA + Argo Rollouts | 成熟项目的组合覆盖了这里绝大多数功能，有人维护、有社区、有升级路径；换成一个自研 Operator 只增加风险 | KEDA（伸缩）+ Argo Rollouts（金丝雀/回滚）+ Kyverno 或 Gatekeeper（准入） |
-| 核心生产链路、要 SLA | 默认单副本；双副本选主与接管已实测（[ha-verification.md](docs/ha-verification.md)），但网络分区下的脑裂、节点级容灾、多节点反亲和都没验证。准入 `failurePolicy=Fail` 且证书自签、Prometheus 单点、CRD 只有 v1alpha1 无 conversion 同样还在，见 [STATUS §七](docs/STATUS.md) | 成熟方案 + 平台团队兜底 |
+| 核心生产链路、要 SLA | 默认单副本；双副本选主与接管已实测（[ha-verification.md](docs/ha-verification.md)），三节点 kubeadm 演练补了分区与进程冻结下的选主语义、节点级故障行为、多节点反亲和真实分散（[node-failure-drill.md](docs/drill/node-failure-drill.md)；D2/D5 两轮因注入边界按判定线记为异常，S3b 补齐分区）；Webhook 双副本准入仍未覆盖。准入 `failurePolicy=Fail` 且证书自签、Prometheus 单点、CRD 只有 v1alpha1 无 conversion 同样还在，见 [STATUS §七](docs/STATUS.md) | 成熟方案 + 平台团队兜底 |
 | 垂直伸缩 / 有状态 / 多集群 | 明确不做，原因写在[设计权衡](#设计权衡) | VPA、对应领域的 Operator、Karmada |
 
 **它适合被看/被跑的情况**

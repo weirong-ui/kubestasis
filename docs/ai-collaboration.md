@@ -27,7 +27,7 @@ README 里原来有一张分工表，按模块写哪些代码由 AI 起草，并
 
 ## 不写什么
 
-不区分哪一行是谁写的，没有证据能支持这种区分，也不写「逐行改」「我定语义」这类动作描述：动作查不了，结果能查。最后两条记录里出错的都是门和文档本身，留着比删掉有用。没有证据的地方照 [STATUS §七](STATUS.md) 标未实测：D2a 重复实验已跑完（H1 未站住，见 [结果](benchmark/d2a-results.md)）、KEDA 对照按协议不立项；双副本选主已在 11-25 补上实测（[ha-verification.md](ha-verification.md)），脑裂与节点级容灾仍未验证。
+不区分哪一行是谁写的，没有证据能支持这种区分，也不写「逐行改」「我定语义」这类动作描述：动作查不了，结果能查。最后两条记录里出错的都是门和文档本身，留着比删掉有用。没有证据的地方照 [STATUS §七](STATUS.md) 标未实测：D2a 重复实验已跑完（H1 未站住，见 [结果](benchmark/d2a-results.md)）、KEDA 对照按协议不立项；双副本选主已在 11-25 补上实测（[ha-verification.md](ha-verification.md)），分区与节点级故障已在 12-12 三节点演练观察（[node-failure-drill.md](drill/node-failure-drill.md)）；Webhook 双副本准入仍按 STATUS §七 标未验证。
 
 ## 边界
 
