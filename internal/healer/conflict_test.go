@@ -92,8 +92,9 @@ func TestRollback_RetriesOnConflict(t *testing.T) {
 	rsOld := &appsv1.ReplicaSet{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "demo-r1", Namespace: "default",
-			Labels:      map[string]string{labelApp: "demo"},
-			Annotations: map[string]string{revisionAnnotation: "1"},
+			Labels:          map[string]string{labelApp: "demo"},
+			OwnerReferences: []metav1.OwnerReference{ownerRefFor("demo")},
+			Annotations:     map[string]string{revisionAnnotation: "1"},
 		},
 		Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
 			Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: "demo:v1"}}},
@@ -179,8 +180,9 @@ func TestRollback_ExcludesBadImages_NoPingPong(t *testing.T) {
 		return &appsv1.ReplicaSet{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: name, Namespace: "default",
-				Labels:      map[string]string{labelApp: "demo"},
-				Annotations: map[string]string{revisionAnnotation: rev},
+				Labels:          map[string]string{labelApp: "demo"},
+				OwnerReferences: []metav1.OwnerReference{ownerRefFor("demo")},
+				Annotations:     map[string]string{revisionAnnotation: rev},
 			},
 			Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
 				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: image}}},
@@ -217,8 +219,9 @@ func TestRollback_SkipsBadImagePicksOlder(t *testing.T) {
 		return &appsv1.ReplicaSet{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: name, Namespace: "default",
-				Labels:      map[string]string{labelApp: "demo"},
-				Annotations: map[string]string{revisionAnnotation: rev},
+				Labels:          map[string]string{labelApp: "demo"},
+				OwnerReferences: []metav1.OwnerReference{ownerRefFor("demo")},
+				Annotations:     map[string]string{revisionAnnotation: rev},
 			},
 			Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
 				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: image}}},

@@ -203,7 +203,7 @@ run4 观察到过 3→2→1 在一个采样窗口内连跳两步，但归因未�
 
 | 层级 | 工具 | 覆盖内容 | 现状 |
 |---|---|---|---|
-| 单元 | go test + fake client | Scaler 决策表、Healer 状态机、Webhook 校验规则、mini-Informer、指标埋点 | ✅ 160 用例 |
+| 单元 | go test + fake client | Scaler 决策表、Healer 状态机、Webhook 校验规则、mini-Informer、指标埋点 | ✅ 163 用例 |
 | 集成 | envtest（真实 apiserver + etcd） | Reconcile 全流程、Finalizer、Status 更新、副本漂移拉回 | ✅ 4 条链路（CI `envtest` job） |
 | 混沌 | kind 集群脚本（CI） | 杀 Pod / CrashLoop 版本发布 / 金丝雀错误率，验证自愈与回滚 | ✅ 覆盖 P0/P2/P3 |
 

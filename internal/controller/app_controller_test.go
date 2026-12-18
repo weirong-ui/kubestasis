@@ -19,6 +19,7 @@ package controller
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -308,6 +309,45 @@ func TestReconcile_HealthOmittedDoesNotHeal(t *testing.T) {
 	}
 	if err := c.Get(ctx, types.NamespacedName{Name: "bad-1", Namespace: "default"}, &corev1.Pod{}); err != nil {
 		t.Fatalf("health omitted must not evict the bad pod: %v", err)
+	}
+}
+
+// Inspect 读 Pod 失败时 Reconcile 必须返回 error，让 controller-runtime 退避重试。
+// 没有 RequeueAfter 也没有 Pod watch，静默跳过一轮就等于把自愈丢了。
+func TestReconcile_InspectListFailureRequeues(t *testing.T) {
+	ctx := context.Background()
+	app := newTestApp("sample", 2)
+	app.Finalizers = []string{appFinalizer}
+	key := types.NamespacedName{Name: "sample", Namespace: "default"}
+
+	intercept := interceptor.Funcs{
+		List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
+			if _, ok := list.(*corev1.PodList); ok {
+				return errors.New("apiserver unavailable")
+			}
+			return c.List(ctx, list, opts...)
+		},
+	}
+	c := fake.NewClientBuilder().
+		WithScheme(testScheme(t)).
+		WithStatusSubresource(&appsv1alpha1.App{}).
+		WithObjects(app).
+		WithInterceptorFuncs(intercept).
+		Build()
+
+	r := newTestReconciler(c)
+	if _, err := r.Reconcile(ctx, reconcileReq("sample")); err == nil {
+		t.Fatal("inspect list failure must make Reconcile return an error so controller-runtime backs off")
+	}
+	var got appsv1alpha1.App
+	if err := c.Get(ctx, key, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Status.Phase == appsv1alpha1.PhaseHealing {
+		t.Fatal("read failure must not fabricate a healing phase")
+	}
+	if got.Spec.Replicas == nil || *got.Spec.Replicas != 2 {
+		t.Fatalf("read failure must not change replicas, got %v", got.Spec.Replicas)
 	}
 }
 

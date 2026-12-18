@@ -165,6 +165,11 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 
 	// ---------- 4. 健康 → 自愈 / 正常 → 伸缩 ----------
 	healthReport := r.Healer.Inspect(ctx, r.Client, &app)
+	if healthReport.Err != nil {
+		// 读不到 Pod 证据就别在这一轮判健康；failOn 会发事件并让 Reconcile
+		// 退避重试，避免短暂 API 故障把自愈静默跳过。
+		return r.failOn(ctx, &app, "inspect", healthReport.Err)
+	}
 	// 未配置 health 时不做自愈，也不进入 Healing 阶段；伸缩仍按 scaling 独立判断。
 	if healthReport.Unhealthy && app.Spec.Health != nil {
 		// observability-only：只留证据不动作，给"先看清楚再动手"的保守场景用

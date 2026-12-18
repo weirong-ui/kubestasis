@@ -18,6 +18,7 @@ package healer
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +38,19 @@ import (
 )
 
 var fixedNow = time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+
+var controllerTrue = true
+
+// ownerRefFor 构造指向 Deployment 的 controller owner reference。
+// Rollback 只认本 App 的 Deployment 名下的 RS 历史，fixture 必须带上它。
+func ownerRefFor(deployName string) metav1.OwnerReference {
+	return metav1.OwnerReference{
+		APIVersion: "apps/v1",
+		Kind:       "Deployment",
+		Name:       deployName,
+		Controller: &controllerTrue,
+	}
+}
 
 func newScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()
@@ -160,6 +174,30 @@ func TestInspect_HighRestartsFallback(t *testing.T) {
 	report := newEngine().Inspect(context.Background(), c, newApp("demo", 2))
 	if !report.Unhealthy {
 		t.Fatal("restart count over threshold must be reported")
+	}
+}
+
+// 读 Pod 失败时不能静默当作"没病"：证据缺失要交给控制器重试。
+func TestInspect_ListFailureReturnsErr(t *testing.T) {
+	c := fake.NewClientBuilder().WithScheme(newScheme(t)).
+		WithInterceptorFuncs(interceptor.Funcs{
+			List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
+				if _, ok := list.(*corev1.PodList); ok {
+					return errors.New("apiserver unavailable")
+				}
+				return c.List(ctx, list, opts...)
+			},
+		}).Build()
+
+	report := newEngine().Inspect(context.Background(), c, newApp("demo", 2))
+	if report.Err == nil {
+		t.Fatal("list failure must be surfaced in Report.Err")
+	}
+	if report.Unhealthy || len(report.Signals) != 0 || len(report.Pods) != 0 {
+		t.Fatalf("read failure must not fabricate evidence: %+v", report)
+	}
+	if report.Summary() != "" {
+		t.Fatal("read failure must not produce a heal summary")
 	}
 }
 
@@ -332,8 +370,9 @@ func TestApply_EscalatesWithinCooldown(t *testing.T) {
 	rsOld := &appsv1.ReplicaSet{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "demo-old", Namespace: "default",
-			Labels:      map[string]string{labelApp: "demo"},
-			Annotations: map[string]string{revisionAnnotation: "1"},
+			Labels:          map[string]string{labelApp: "demo"},
+			OwnerReferences: []metav1.OwnerReference{ownerRefFor("demo")},
+			Annotations:     map[string]string{revisionAnnotation: "1"},
 		},
 		Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
 			Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: "demo:v1"}}},
@@ -419,8 +458,9 @@ func TestApply_DisabledHealthDoesNotWrite(t *testing.T) {
 				rs := &appsv1.ReplicaSet{
 					ObjectMeta: metav1.ObjectMeta{
 						Name: "demo-r1", Namespace: "default",
-						Labels:      map[string]string{labelApp: "demo"},
-						Annotations: map[string]string{revisionAnnotation: "1"},
+						Labels:          map[string]string{labelApp: "demo"},
+						OwnerReferences: []metav1.OwnerReference{ownerRefFor("demo")},
+						Annotations:     map[string]string{revisionAnnotation: "1"},
 					},
 					Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
 						Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: "demo:v1"}}},
@@ -487,8 +527,9 @@ func TestRollback_PicksPreviousDifferentImage(t *testing.T) {
 		return &appsv1.ReplicaSet{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: name, Namespace: "default",
-				Labels:      map[string]string{labelApp: "demo"},
-				Annotations: map[string]string{revisionAnnotation: rev},
+				Labels:          map[string]string{labelApp: "demo"},
+				OwnerReferences: []metav1.OwnerReference{ownerRefFor("demo")},
+				Annotations:     map[string]string{revisionAnnotation: rev},
 			},
 			Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
 				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: image}}},
@@ -523,6 +564,48 @@ func TestRollback_NoHistoryIsNotAnError(t *testing.T) {
 	rev, err := newEngine().Rollback(context.Background(), c, app, newDeploy("demo", "demo:v1"))
 	if err != nil || rev != 0 {
 		t.Fatalf("no history should return (0, nil), got (%d, %v)", rev, err)
+	}
+}
+
+// 同命名空间里别的 Deployment 用了相同 app 标签时，它的 RS 不能进回滚候选。
+func TestRollback_IgnoresUnrelatedReplicaSetWithSameLabel(t *testing.T) {
+	app := newApp("demo", 2)
+	app.Spec.Image = "demo:v3"
+	deploy := newDeploy("demo", "demo:v3")
+	mkRS := func(name, rev, image, owner string) *appsv1.ReplicaSet {
+		return &appsv1.ReplicaSet{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:            name,
+				Namespace:       "default",
+				Labels:          map[string]string{labelApp: "demo"},
+				Annotations:     map[string]string{revisionAnnotation: rev},
+				OwnerReferences: []metav1.OwnerReference{ownerRefFor(owner)},
+			},
+			Spec: appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{
+				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "demo", Image: image}}},
+			}},
+		}
+	}
+	c := fake.NewClientBuilder().WithScheme(newScheme(t)).WithObjects(app,
+		mkRS("demo-r1", "1", "demo:v1", "demo"),
+		mkRS("demo-r2", "2", "demo:v2", "demo"),
+		mkRS("demo-r3", "3", "demo:v3", "demo"),    // 当前版本
+		mkRS("other-r9", "9", "other:v9", "other"), // 同标签、revision 更大，但属于别的 Deployment
+	).Build()
+
+	rev, err := newEngine().Rollback(context.Background(), c, app, deploy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rev != 2 {
+		t.Fatalf("revision = %d, want 2 (own history only)", rev)
+	}
+	var got appsv1alpha1.App
+	if err := c.Get(context.Background(), types.NamespacedName{Name: "demo", Namespace: "default"}, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Spec.Image != "demo:v2" {
+		t.Fatalf("image = %s, want demo:v2; unrelated RS leaked into rollback", got.Spec.Image)
 	}
 }
 

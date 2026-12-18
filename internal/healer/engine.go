@@ -81,6 +81,9 @@ type Report struct {
 	// 会把"刚滚走的坏版本"当成"上一个不同镜像"再滚回来（乒乓回滚，
 	// 2026-11-03 kind CI 实测翻车：v2-crash→v1→v2-crash）
 	BadImages []string
+	// Err 记录 Inspect 读取 Pod 失败的原因。读不到证据时仍然不动作，
+	// 但控制器必须据此让 Reconcile 重试，而不是静默跳过这一轮自愈。
+	Err error
 	// SuggestedLevel 建议的自愈等级
 	SuggestedLevel Level
 }
@@ -146,9 +149,11 @@ func (e *Engine) Inspect(ctx context.Context, c client.Client, app *appsv1alpha1
 		client.InNamespace(app.Namespace),
 		client.MatchingLabels{labelManagedBy: "kubestasis", labelApp: app.Name},
 	); err != nil {
-		// 读失败不算"健康"，但也绝不误动作：返回不健康=false，错误交给日志。
-		// 自愈动作的前提是证据确凿，读不到证据时正确选择是"不动"。
-		return Report{Unhealthy: false}
+		// 读失败不算"健康"，也绝不误动作：自愈动作的前提是证据确凿，
+		// 读不到证据时不在本轮动手。但错误要交给控制器，由 failOn 发事件并
+		// 让 Reconcile 退避重试；丢在这里的话，短暂 API 故障这一轮自愈会被
+		// 静默跳过，而 SetupWithManager 没有 RequeueAfter / Pod watch 兜底。
+		return Report{Err: fmt.Errorf("list pods: %w", err)}
 	}
 
 	report := Report{SuggestedLevel: L1ScaleUp}
@@ -415,9 +420,24 @@ func (e *Engine) rollbackAction(ctx context.Context, c client.Client, app *appsv
 	}, nil
 }
 
+// ownedByDeployment 判断 RS 是否由当前 App 的 Deployment 控制。
+// Rollback 按 namespace + app 标签查历史，同命名空间里别的 Deployment 用了
+// 相同标签时，它的 RS 也会进候选并把 app.Spec.Image 写成别人的镜像。
+// owner 由 apiserver 维护，比标签可靠；同命名空间 Deployment 名唯一，
+// 按 Kind + Name 比对就够，测试里也无需伪造 UID。
+func ownedByDeployment(rs *appsv1.ReplicaSet, deploy *appsv1.Deployment) bool {
+	if deploy == nil {
+		return false
+	}
+	ref := metav1.GetControllerOf(rs)
+	return ref != nil && ref.Kind == "Deployment" && ref.Name == deploy.Name
+}
+
 // Rollback 执行回滚：读取 ReplicaSet 修订历史，回退到上一个不同镜像的版本。
 //
 // exclude 里的镜像（通常是 Inspect 报告的坏镜像）不算回滚目标。
+// 候选只取 owner 指向当前 App 的 Deployment 的 RS，避免同命名空间里别的
+// Deployment 用了相同 app 标签时把它的镜像当成历史版本。
 // 返回回滚到的 revision；0 表示没有可回滚的历史版本（不是错误）。
 // 实现上改的是 App.Spec.Image 而不是 Deployment——回到 CR 层面让 Reconcile
 // 自然收敛，这是声明式 API 的优雅之处：回滚和正常发布走同一条路径。
@@ -440,6 +460,9 @@ func (e *Engine) Rollback(ctx context.Context, c client.Client, app *appsv1alpha
 	var best *candidate
 	for i := range rsList.Items {
 		rs := &rsList.Items[i]
+		if !ownedByDeployment(rs, deploy) {
+			continue
+		}
 		rev, err := strconv.ParseInt(rs.Annotations[revisionAnnotation], 10, 64)
 		if err != nil || len(rs.Spec.Template.Spec.Containers) == 0 {
 			continue
