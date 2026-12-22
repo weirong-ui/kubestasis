@@ -9,6 +9,7 @@ ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot
 FROM golang:1.22 AS builder
 ARG TARGETOS=linux
 ARG TARGETARCH
+ARG VCS_REF
 # 国内构建可用 --build-arg GOPROXY=https://goproxy.cn,direct
 ARG GOPROXY=https://proxy.golang.org,direct
 ENV GOPROXY=${GOPROXY}
@@ -26,7 +27,7 @@ COPY internal/ internal/
 
 # CGO_ENABLED=0：产物是纯静态二进制，才能塞进 distroless/static
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -trimpath -ldflags="-s -w" -o kubestasis ./cmd
+    go build -trimpath -ldflags="-s -w -X main.buildRevision=${VCS_REF}" -o kubestasis ./cmd
 
 # distroless/static-nonroot：无 shell、无包管理器、默认非 root，攻击面最小
 FROM ${RUNTIME_IMAGE}

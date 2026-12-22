@@ -23,7 +23,7 @@ kubectl apply -f config/samples/app_v1alpha1_app.yaml
 **定位**：不是 HPA 替代品，也不打算被生产采用。它是一个把"看指标伸缩 + 看故障自愈"放进同一个 Reconcile、由同一 manager 进程提供准入校验的实现研究，每条能力附可复算的证据和失败记录。什么时候该用、什么时候不该用，见下一节。
 
 [![CI](https://github.com/weirong-ui/kubestasis/actions/workflows/ci.yml/badge.svg)](https://github.com/weirong-ui/kubestasis/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-163%20cases-brightgreen)](docs/STATUS.md)
+[![Tests](https://img.shields.io/badge/tests-171%20cases-brightgreen)](docs/STATUS.md)
 [![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go)](https://go.dev)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
@@ -37,9 +37,10 @@ kubectl apply -f config/samples/app_v1alpha1_app.yaml
 | 可观测性 | [Grafana 面板实测截图](deploy/monitoring/README.md)——4 行 16 个面板，含一次真实的 2→1→2（稳定窗口挡缩容、到点缩、再扩）；同目录还有录制规则与"伸缩引擎休眠"告警 |
 | 稳定窗口默认值 | [缩容稳定窗口扫描（28 轮，判定线先于数据）](docs/benchmark/stabilization-sweep-results.md)：副本-分钟随窗口单调递增（71.87 → 80.85），窗口内失败数不单调且被零膨胀主导（判定线比较的 25 个 KS 轮里 13 轮为 0；全 28 轮窗口内 1483 条失败里 1480 条落在突发#1 扩容期，缩容/空闲段 3 条）；两项机械比对都「有可测影响」但都不是显著或因果，**默认 60s 仍未校准**、维持现状，不宣告任何窗口最优 |
 | AI 推理信号 | [实测记录](docs/benchmark/vllm-inference-run-2026-11-20.md)：真实 vLLM + 单卡 T4 上 QueueDepth 244 / TTFT p95 76s 越线，副本 `1 → 3 → 2 → 1`；补跑单信号隔离让 KVCacheUsage 峰值 1.000 越线、独立触发 `1 → 2 → 3`。三条信号各自在真指标上触发过决策（非同一轮同时越线）。n=1，扩出的副本不承接流量，不是端到端弹性 |
+| 决策回放采集 | [DecisionSink](docs/decision-sink.md) 默认关闭。可选记录逐轮策略、投票和写入回执，已在内存客户端上测试。 |
 | 全部能力/限制/踩坑 | [docs/STATUS.md](docs/STATUS.md)（唯一可信账本，含"已知不解决的问题"） |
 
-CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 163 用例 + `-race` 数据竞争检测）/ `envtest`（真实 apiserver 的控制循环回归，4 条链路）/ `chart`（helm lint + 双形态渲染 + CRD 逐字节 diff）/ `e2e`（kind 真集群跑通伸缩、自愈、Webhook 负向用例）/ `image`（多架构 + cosign 签名）。
+CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 171 用例 + `-race` 数据竞争检测）/ `envtest`（真实 apiserver 的控制循环回归，4 条链路）/ `chart`（helm lint + 双形态渲染 + CRD 逐字节 diff）/ `e2e`（kind 真集群跑通伸缩、自愈、Webhook 负向用例）/ `image`（多架构 + cosign 签名）。
 
 ## 什么时候该用，什么时候不该用
 
@@ -241,7 +242,7 @@ HOW-TO-START.md      从这套材料起步的步骤说明
 ```bash
 make run                 # 本地跑（连当前 kubeconfig）
 make manifests generate  # 重新生成 CRD/RBAC/DeepCopy
-go test ./... -cover     # 单元测试（163 用例）
+go test ./... -cover     # 单元测试（171 用例）
 ```
 
 ## Roadmap

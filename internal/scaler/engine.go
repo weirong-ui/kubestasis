@@ -135,6 +135,17 @@ func (e *Engine) WithMetricsSource(src MetricsSource) *Engine {
 // 通过 Decision.BelowTarget 返回，由控制器负责落盘——这样同一份输入
 // 重复调用结果相同，测试也可以直接断言 Decision 而不是"对象被改了"。
 func (e *Engine) Decide(ctx context.Context, app *appsv1alpha1.App, nowFn func() time.Time) Decision {
+	return e.DecideObserved(ctx, app, nowFn, nil)
+}
+
+// Observer is scoped to one decision. It must copy its inputs synchronously.
+// The engine never stores it or repeats a metrics query for observation.
+type Observer interface {
+	Start(time.Time, *appsv1alpha1.App, int32, bool)
+	Vote(appsv1alpha1.MetricTarget, int32, bool)
+}
+
+func (e *Engine) DecideObserved(ctx context.Context, app *appsv1alpha1.App, nowFn func() time.Time, observer Observer) Decision {
 	now := nowFn()
 	current := int32(1)
 	if app.Spec.Replicas != nil {
@@ -142,6 +153,9 @@ func (e *Engine) Decide(ctx context.Context, app *appsv1alpha1.App, nowFn func()
 	}
 
 	policy := app.Spec.Scaling
+	if observer != nil {
+		observer.Start(now, app, current, e.source != nil)
+	}
 	signals := make(map[appsv1alpha1.MetricType]int32)
 	var desired int32
 	if policy != nil {
@@ -163,6 +177,9 @@ func (e *Engine) Decide(ctx context.Context, app *appsv1alpha1.App, nowFn func()
 	anySignal := false
 	for _, m := range policy.Metrics {
 		want, ok := e.source.DesiredReplicas(ctx, app, m, current)
+		if observer != nil {
+			observer.Vote(m, want, ok)
+		}
 		if !ok {
 			continue // 该信号暂时没有数据，跳过而不是当成 0
 		}
@@ -294,12 +311,20 @@ func (e *Engine) inCooldown(app *appsv1alpha1.App, now time.Time) bool {
 // 不直接改 Deployment —— 那样会和 ensureDeployment 打架（下一轮又被 spec 覆盖）。
 // 这是声明式的关键：控制器只维护"期望状态"，实际副本数交给 Deployment 控制器。
 func (e *Engine) Apply(ctx context.Context, c client.Client, app *appsv1alpha1.App, d Decision) error {
+	_, err := e.ApplyWithVersion(ctx, c, app, d)
+	return err
+}
+
+// ApplyWithVersion returns the resourceVersion from the successful Patch
+// response, never the version from a prior Get or a failed attempt.
+func (e *Engine) ApplyWithVersion(ctx context.Context, c client.Client, app *appsv1alpha1.App, d Decision) (string, error) {
 	if d.Action == ActionNone {
-		return nil
+		return "", nil
 	}
 	if d.ToReplicas == d.FromReplicas {
-		return nil
+		return "", nil
 	}
+	var version string
 	target := d.ToReplicas
 	// 冲突重试 + Merge Patch：本轮 Reconcile 之前，status 回写/他方控制器可能
 	// 已经动过这个 App，直接 Update 手头这份旧 resourceVersion 会撞
@@ -312,13 +337,17 @@ func (e *Engine) Apply(ctx context.Context, c client.Client, app *appsv1alpha1.A
 		}
 		patch := client.MergeFrom(latest.DeepCopy())
 		latest.Spec.Replicas = &target
-		return c.Patch(ctx, latest, patch)
+		if err := c.Patch(ctx, latest, patch); err != nil {
+			return err
+		}
+		version = latest.ResourceVersion
+		return nil
 	}); err != nil {
-		return fmt.Errorf("write back replicas %d->%d: %w", d.FromReplicas, target, err)
+		return "", fmt.Errorf("write back replicas %d->%d: %w", d.FromReplicas, target, err)
 	}
 	// 不修改传入的 app。这里曾经顺手写 app.Spec.Replicas = &target，好让调用方
 	// 本轮就能用上新值。那是个签名里看不见的副作用：Conflicted 重试拿的是新
 	// 对象，而调用方手里这份改没改、什么时候改，全靠读实现才知道。
 	// 需要新期望值的调用方直接用 d.ToReplicas（它就是要落盘的那个值）。
-	return nil
+	return version, nil
 }

@@ -20,6 +20,7 @@ package main
 import (
 	"flag"
 	"os"
+	"runtime/debug"
 	"time"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
@@ -35,11 +36,35 @@ import (
 
 	appsv1alpha1 "github.com/weirong-ui/kubestasis/api/v1alpha1"
 	"github.com/weirong-ui/kubestasis/internal/controller"
+	"github.com/weirong-ui/kubestasis/internal/decisionsink"
 	"github.com/weirong-ui/kubestasis/internal/healer"
 	"github.com/weirong-ui/kubestasis/internal/scaler"
 	"github.com/weirong-ui/kubestasis/internal/webhook"
 	// +kubebuilder:scaffold:imports
 )
+
+// Docker builds without .git supply this at link time.
+var buildRevision string
+
+func revision() string {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		var rev string
+		for _, setting := range info.Settings {
+			switch setting.Key {
+			case "vcs.modified":
+				if setting.Value != "false" {
+					return ""
+				}
+			case "vcs.revision":
+				rev = setting.Value
+			}
+		}
+		if rev != "" {
+			return rev
+		}
+	}
+	return buildRevision
+}
 
 var (
 	scheme   = runtime.NewScheme()
@@ -60,6 +85,9 @@ func main() {
 	var promWindow string
 	var healCooldown time.Duration
 	var enableWebhook bool
+	var decisionFile, decisionRun string
+	flag.StringVar(&decisionFile, "decision-file", "", "New private JSONL file for offline replay (disabled by default).")
+	flag.StringVar(&decisionRun, "decision-run", "", "Capture batch ID. Requires --decision-file and POD_UID.")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
 		"Enable leader election for controller manager. "+
@@ -110,13 +138,14 @@ func main() {
 		setupLog.Info("scaling dormant: no --prometheus-url configured")
 	}
 
-	if err := (&controller.AppReconciler{
+	reconciler := &controller.AppReconciler{
 		Client:   mgr.GetClient(),
 		Scheme:   mgr.GetScheme(),
 		Scaler:   scaleEngine,
 		Healer:   healEngine,
 		Recorder: mgr.GetEventRecorderFor("kubestasis"),
-	}).SetupWithManager(mgr); err != nil {
+	}
+	if err := reconciler.SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "App")
 		os.Exit(1)
 	}
@@ -144,8 +173,23 @@ func main() {
 		os.Exit(1)
 	}
 
+	if decisionFile != "" || decisionRun != "" {
+		reconciler.DecisionSink, err = decisionsink.Open(decisionFile, decisionRun, os.Getenv("POD_UID"), revision(), 256, setupLog)
+		if err != nil {
+			setupLog.Error(err, "cannot initialize decision capture")
+			os.Exit(1)
+		}
+	}
 	setupLog.Info("starting KubeStasis manager")
-	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
+	err = mgr.Start(ctrl.SetupSignalHandler())
+	if sink := reconciler.DecisionSink; sink != nil {
+		stats, closeErr := sink.Close()
+		setupLog.Info("decision capture closed", "stats", stats)
+		if closeErr != nil {
+			setupLog.Error(closeErr, "decision capture incomplete")
+		}
+	}
+	if err != nil {
 		setupLog.Error(err, "problem running manager")
 		os.Exit(1)
 	}

@@ -36,6 +36,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	appsv1alpha1 "github.com/weirong-ui/kubestasis/api/v1alpha1"
+	"github.com/weirong-ui/kubestasis/internal/decisionsink"
 	"github.com/weirong-ui/kubestasis/internal/healer"
 	"github.com/weirong-ui/kubestasis/internal/metrics"
 	"github.com/weirong-ui/kubestasis/internal/scaler"
@@ -72,6 +73,8 @@ type AppReconciler struct {
 	Healer *healer.Engine
 	// Recorder 用于写 Kubernetes Event。为 nil 时静默跳过，便于纯逻辑单测。
 	Recorder record.EventRecorder
+	// DecisionSink is nil unless explicitly enabled before the manager starts.
+	DecisionSink *decisionsink.Sink
 }
 
 // +kubebuilder:rbac:groups=kubestasis.io,resources=apps,verbs=get;list;watch;create;update;patch;delete
@@ -95,18 +98,35 @@ type AppReconciler struct {
 // 注意：Reconcile 必须是幂等的、基于最新对象重读的，任何写操作失败都应
 // 返回 err 让控制器的指数退避重试，而不是在本地自旋。
 func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	if r.DecisionSink == nil {
+		return r.reconcile(ctx, req, nil)
+	}
+	row := decisionsink.NewRecord(req.NamespacedName)
+	res, err := r.reconcile(ctx, req, row)
+	row.FinishedAt, row.ReturnedError = time.Now().UTC(), err != nil
+	r.DecisionSink.Submit(row)
+	return res, err
+}
+
+func (r *AppReconciler) reconcile(ctx context.Context, req ctrl.Request, row *decisionsink.Record) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
 	var app appsv1alpha1.App
 	if err := r.Get(ctx, req.NamespacedName, &app); err != nil {
 		if apierrors.IsNotFound(err) {
+			row.Enter("not_found")
 			return ctrl.Result{}, nil // 已删除，无需处理
 		}
 		return ctrl.Result{}, fmt.Errorf("get app: %w", err)
 	}
 
+	if row != nil {
+		row.UID, row.ResourceVersion = app.UID, app.ResourceVersion
+	}
+
 	// ---------- 1. 删除处理 ----------
 	if !app.DeletionTimestamp.IsZero() {
+		row.Enter("deletion")
 		if controllerutil.ContainsFinalizer(&app, appFinalizer) {
 			// 增强方向（不在 P0–P4 承诺内）：删除前把自愈审计记录导出到外部存储
 			// 时序必须在这里清：CounterVec/GaugeVec 不会自己回收 label 组合，
@@ -122,6 +142,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 
 	// 首次出现则补 Finalizer
 	if !controllerutil.ContainsFinalizer(&app, appFinalizer) {
+		row.Enter("finalizer")
 		controllerutil.AddFinalizer(&app, appFinalizer)
 		if err := r.Update(ctx, &app); err != nil {
 			return ctrl.Result{}, err
@@ -130,16 +151,25 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	}
 
 	// ---------- 2. Ensure Deployment & Service ----------
+	row.Enter("deployment")
 	deploy, opErr := r.ensureDeployment(ctx, &app)
 	if opErr != nil {
 		return r.failOn(ctx, &app, "ensure deployment", opErr)
 	}
+	row.Enter("service")
 	if _, opErr := r.ensureService(ctx, &app); opErr != nil {
 		return r.failOn(ctx, &app, "ensure service", opErr)
 	}
 
+	finish := func(sp statusPatch) (ctrl.Result, error) {
+		res, err := r.updateStatus(ctx, &app, deploy, sp)
+		row.Write("status", app.ResourceVersion, err)
+		return res, err
+	}
+
 	// ---------- 3. 金丝雀观察窗口 ----------
 	if app.Spec.Health != nil && app.Spec.Health.Canary.Enabled && r.Healer.InCanaryWindow(&app) {
+		row.Enter("canary")
 		if r.Healer.CheckCanary(ctx, &app) {
 			rev, err := r.Healer.Rollback(ctx, r.Client, &app, deploy)
 			if err != nil {
@@ -149,21 +179,22 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 				// 错误率超阈值，但没有更早的版本可退：只告警，不空转
 				r.emitEvent(&app, corev1.EventTypeWarning, EventReasonCanaryFail,
 					"error rate exceeded threshold, but no previous revision to roll back to")
-				return r.updateStatus(ctx, &app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable})
+				return finish(statusPatch{phase: appsv1alpha1.PhaseStable})
 			}
 			r.emitEvent(&app, corev1.EventTypeWarning, EventReasonRollback,
 				fmt.Sprintf("canary failed (error rate exceeded %s): rolled back to revision %d",
 					app.Spec.Health.Canary.ErrorRateThreshold, rev))
-			return r.updateStatus(ctx, &app, deploy, statusPatch{
+			return finish(statusPatch{
 				phase:            appsv1alpha1.PhaseRollingBack,
 				rolledBack:       true,
 				rollbackRevision: rev,
 			})
 		}
-		return r.updateStatus(ctx, &app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable})
+		return finish(statusPatch{phase: appsv1alpha1.PhaseStable})
 	}
 
 	// ---------- 4. 健康 → 自愈 / 正常 → 伸缩 ----------
+	row.Enter("inspect")
 	healthReport := r.Healer.Inspect(ctx, r.Client, &app)
 	if healthReport.Err != nil {
 		// 读不到 Pod 证据就别在这一轮判健康；failOn 会发事件并让 Reconcile
@@ -172,11 +203,12 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	}
 	// 未配置 health 时不做自愈，也不进入 Healing 阶段；伸缩仍按 scaling 独立判断。
 	if healthReport.Unhealthy && app.Spec.Health != nil {
+		row.Enter("heal")
 		// observability-only：只留证据不动作，给"先看清楚再动手"的保守场景用
 		if app.Spec.Health.Strategy == appsv1alpha1.StrategyObservabilityOnly {
 			r.emitEvent(&app, corev1.EventTypeWarning, EventReasonHeal,
 				"observability-only, no action taken: "+healthReport.Summary())
-			return r.updateStatus(ctx, &app, deploy, statusPatch{
+			return finish(statusPatch{
 				phase:       appsv1alpha1.PhaseHealing,
 				healSummary: healthReport.Summary(),
 			})
@@ -194,7 +226,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 			r.emitEvent(&app, corev1.EventTypeWarning, EventReasonHeal,
 				"no action available (observing or at limit): "+healthReport.Summary())
 		}
-		return r.updateStatus(ctx, &app, deploy, statusPatch{
+		return finish(statusPatch{
 			phase:       appsv1alpha1.PhaseHealing,
 			healAction:  action,
 			healSummary: healthReport.Summary(),
@@ -206,7 +238,13 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	// 这里落回 status 再单独 patch —— updateStatus 里的 MergeFrom 基线取自
 	// 进入它那一刻，早于这里的修改，打不进同一个 patch。
 	prevBelowTarget := app.Status.BelowTargetSince
-	decision := r.Scaler.Decide(ctx, &app, time.Now)
+	var decision scaler.Decision
+	if row == nil {
+		decision = r.Scaler.Decide(ctx, &app, time.Now)
+	} else {
+		decision = r.Scaler.DecideObserved(ctx, &app, time.Now, row)
+		row.Decided(decision)
+	}
 	if decision.BelowTarget.Set {
 		app.Status.BelowTargetSince = decision.BelowTarget.Value
 	}
@@ -215,7 +253,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	metrics.Record(&app, decision)
 
 	if !sameTime(prevBelowTarget, app.Status.BelowTargetSince) {
-		if err := r.patchBelowTargetSince(ctx, &app); err != nil {
+		err := r.patchBelowTargetSince(ctx, &app)
+		row.Write("timer", app.ResourceVersion, err)
+		if err != nil {
 			return r.failOn(ctx, &app, "scale", err)
 		}
 	}
@@ -229,11 +269,15 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// 见 docs/benchmark/d2a-results.md 与 telemetry-pilot-results.md。
 		now := metav1.Now()
 		app.Status.LastScalingAt = &now
-		if err := r.Status().Patch(ctx, &app, client.RawPatch(types.MergePatchType,
-			[]byte(`{"status":{"lastScalingAt":"`+now.UTC().Format(time.RFC3339)+`"}}`))); err != nil {
+		err := r.Status().Patch(ctx, &app, client.RawPatch(types.MergePatchType,
+			[]byte(`{"status":{"lastScalingAt":"`+now.UTC().Format(time.RFC3339)+`"}}`)))
+		row.Write("prewrite", app.ResourceVersion, err)
+		if err != nil {
 			return r.failOn(ctx, &app, "scale", fmt.Errorf("pre-write lastScalingAt: %w", err))
 		}
-		if err := r.Scaler.Apply(ctx, r.Client, &app, decision); err != nil {
+		version, err := r.Scaler.ApplyWithVersion(ctx, r.Client, &app, decision)
+		row.Write("spec", version, err)
+		if err != nil {
 			return r.failOn(ctx, &app, "scale", err)
 		}
 		// Apply 只写 apiserver，不改传入对象。本轮 status 的 DesiredReplicas
@@ -249,7 +293,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	}
 
 	// ---------- 5. 回写 Status ----------
-	return r.updateStatus(ctx, &app, deploy, statusPatch{phase: appsv1alpha1.PhaseStable})
+	return finish(statusPatch{phase: appsv1alpha1.PhaseStable})
 }
 
 // ensureDeployment 按 App spec 创建或更新 Deployment（幂等的 CreateOrUpdate）。
