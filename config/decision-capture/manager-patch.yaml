@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubestasis-controller-manager
+  namespace: system
+spec:
+  template:
+    spec:
+      terminationGracePeriodSeconds: 30
+      shareProcessNamespace: true
+      containers:
+        - name: manager
+          args:
+            - --leader-elect
+            - --health-probe-bind-address=:8081
+            - --metrics-bind-address=:8080
+            - --decision-file=/var/lib/kubestasis/decision.jsonl
+            - --decision-run=capture-run
+          env:
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+          volumeMounts:
+            - name: decision-capture
+              mountPath: /var/lib/kubestasis
+        - name: capture-reader
+          image: busybox:1.36.1
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "trap : TERM INT; sleep 2147483647 & wait"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: decision-capture
+              mountPath: /var/lib/kubestasis
+      volumes:
+        - name: decision-capture
+          persistentVolumeClaim:
+            claimName: decision-capture
