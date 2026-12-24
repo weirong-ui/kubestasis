@@ -8,7 +8,6 @@ resources:
   - ../crd
   - ../rbac
   - ../manager
-  - reader.yaml
   - pvc.yaml
 patches:
   - path: manager-patch.yaml
@@ -17,4 +16,4 @@ patches:
       version: v1
       kind: Deployment
       name: kubestasis-controller-manager
-      namespace: kubestasis-system
+      namespace: system
