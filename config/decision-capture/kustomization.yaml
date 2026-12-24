@@ -4,11 +4,11 @@ kind: Kustomization
 # This overlay is intentionally opt-in. The normal config/default deployment
 # never creates a DecisionSink file or mounts capture storage.
 namespace: kubestasis-system
-namePrefix: capture-
 resources:
   - ../crd
   - ../rbac
   - ../manager
+  - reader.yaml
   - pvc.yaml
 patches:
   - path: manager-patch.yaml
