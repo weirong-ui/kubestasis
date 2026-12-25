@@ -17,6 +17,8 @@ spec:
             - --metrics-bind-address=:8080
             - --decision-file=/var/lib/kubestasis/decision.jsonl
             - --decision-run=capture-run
+            - --prometheus-url=http://prometheus.demo.svc:9090
+            - --prometheus-window=1m
             - --zap-encoder=json
           env:
             - name: POD_UID
