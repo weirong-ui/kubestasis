@@ -447,3 +447,23 @@ jobs:
           cosign verify ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }} \
             --certificate-identity-regexp "https://github.com/${{ github.repository }}/.github/workflows/ci.yml" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" | head -5
+      - name: Default chart image tag must exist in GHCR
+        # 2026-12-29 外部评审：doc_consistency.py 第 9 类只能离线判两处默认值是同一个
+        # 40 位 sha，判不了这个 sha 是否真推到了 GHCR。两处一起改成一个还没 push 的
+        # sha，六道门照样绿，helm install 却 ImagePullBackOff。image job 只在 main push
+        # 跑且已登录 GHCR，在这里补 manifest 校验；核 tag 存在而不是核等于 github.sha，
+        # 因为 chart 默认值故意绑代码 HEAD（纯文档提交不产生新镜像内容）。
+        run: |
+          set -e
+          sha=$(python3 - <<'PY'
+          import pathlib, re
+          chart = pathlib.Path("charts/kubestasis/Chart.yaml").read_text(encoding="utf-8")
+          values = pathlib.Path("charts/kubestasis/values.yaml").read_text(encoding="utf-8")
+          app = re.search(r'^appVersion:\s*"?([^"\s]+)"?\s*$', chart, re.MULTILINE).group(1)
+          tag = re.search(r'^\s*tag:\s*"?([^"\s]*)"?\s*$', values, re.MULTILINE).group(1)
+          print(tag or app)
+          PY
+          )
+          echo "chart 默认镜像 tag: $sha"
+          docker buildx imagetools inspect "ghcr.io/${{ github.repository }}:$sha" > /dev/null
+          echo "ok: ghcr.io/${{ github.repository }}:$sha 的 manifest 存在"

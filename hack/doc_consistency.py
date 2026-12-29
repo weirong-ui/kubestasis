@@ -6,7 +6,7 @@
 都是同步滞后，不是造假——但一个主打"文档即唯一可信账本"的项目，账本自己
 对不上就是硬伤。人工核对靠不住（上次就是脚本替换漏了一处），所以做成门。
 
-检查九类：
+检查十类：
 1. 数字：所有"当前时态"的用例数必须等于徽章数字。
    历史流水账（形如 "103 → 113 用例"）豁免——记录演进是正当的。
 2. 现实：仓库里已经存在的东西，文档里不能还说"计划中/未做/未实测"。
@@ -21,6 +21,8 @@
 9. 默认镜像 tag 与 values 参数表：Chart.appVersion 与 values.image.tag 必须是同一个
    40 位 commit sha（GHCR 只推 commit sha、latest 与 cosign .sig，写语义化版本号会
    导致默认安装拉不到镜像）；参数表里写的键必须真的存在于 values.yaml。
+10. 文档链接：所有 md 里的相对链接目标必须存在，#锚点必须能在目标文件里找到标题；
+    外部 URL 与代码块内的示例豁免。
 """
 
 import pathlib
@@ -290,9 +292,9 @@ if SWEEP_DOC.exists():
 # 起因（2026-12-29 外部评审）：Chart.appVersion 写 0.1.0、values.image.tag 留空，
 # _helpers.tpl 用 default .Chart.AppVersion 兜底，默认渲染出
 # ghcr.io/weirong-ui/kubestasis:0.1.0；GHCR 只有 commit sha、latest 与 cosign 的
-# .sig tag，照 chart README 的最小安装做必然 ImagePullBackOff。离线能判的是
-# "两处默认值是不是同一个 sha"；sha 是否真推到了 GHCR 由发布时核 manifest 确认
-# （0ed8c470... 的 manifest 在 12-29 核过 200），不把联网检查塞进 CI。
+# .sig tag，照 chart README 的最小安装做必然 ImagePullBackOff。离线能判的只是
+# "两处默认值是不是同一个 sha"；sha 是否真推到了 GHCR 由 image job 推完后的
+# manifest 校验兜底（2026-12-29 外部评审第 3 条），不把联网检查塞进离线门。
 CHART_DOC = ROOT / "charts/kubestasis/Chart.yaml"
 VALUES_DOC = ROOT / "charts/kubestasis/values.yaml"
 SHA_TAG = re.compile(r"^[0-9a-f]{40}$")
@@ -344,10 +346,61 @@ if CHART_README.exists() and VALUES_DOC.exists():
                 f"charts/kubestasis/README.md 参数表写了 {m.group(1)!r}，values.yaml 里没有这个键"
             )
 
+# ---------- 10. 文档相对链接与锚点 ----------
+# 起因（2026-12-29 外部评审）：README 写「CI 六道门：docs（链接有效性）」，
+# 但 docs job 只查必需文档、README 图片引用与一致性门，正文里的相对链接和
+# 锚点靠人工盯。39 个 md、168 条相对链接，人工盯不住，做成离线门。
+# 外部 URL、mailto 与代码块内的示例不查；锚点按 GitHub heading slug 规则
+# （小写、去标点、空格转 -）在目标文件里找标题。
+
+MD_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*$")
+
+
+def heading_slug(text: str) -> str:
+    s = re.sub(r"[^\w\s\-]", "", text.strip().lower(), flags=re.UNICODE)
+    return re.sub(r"\s+", "-", s)
+
+
+MD_DOCS = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
+HEADINGS: dict[pathlib.Path, set[str]] = {}
+for p in MD_DOCS:
+    lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    HEADINGS[p] = {
+        heading_slug(m.group(1))
+        for m in (HEADING.match(line) for line in lines)
+        if m
+    }
+
+for p in MD_DOCS:
+    text = p.read_text(encoding="utf-8", errors="replace")
+    in_fence = False
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for m in MD_LINK.finditer(line):
+            raw = m.group(1).strip()
+            target = raw.split()[0] if raw else ""
+            if not target or target.startswith(("http://", "https://", "mailto:")):
+                continue
+            path_part, _, anchor = target.partition("#")
+            dest = (p.parent / path_part).resolve() if path_part else p
+            if path_part and (not dest.exists() or not dest.is_relative_to(ROOT)):
+                errors.append(f"{rel(p)}:{i} 相对链接指向不存在的文件：{raw}")
+                continue
+            if anchor and dest.is_file() and dest.suffix == ".md":
+                if anchor.lower() not in HEADINGS.get(dest, set()):
+                    errors.append(
+                        f"{rel(p)}:{i} 锚点 #{anchor} 在 {rel(dest)} 里找不到对应标题"
+                    )
+
 if errors:
     print("文档一致性检查失败：")
     for e in errors:
         print("  -", e)
     sys.exit(1)
 
-print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链、pilot 同步、扫描协议链与默认镜像 tag 已核对")
+print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链、pilot 同步、扫描协议链、默认镜像 tag 与 {len(MD_DOCS)} 份文档的相对链接/锚点已核对")

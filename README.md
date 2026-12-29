@@ -39,7 +39,7 @@ kubectl apply -f config/samples/app_v1alpha1_app.yaml
 | AI 推理信号 | [实测记录](docs/benchmark/vllm-inference-run-2026-11-20.md)：真实 vLLM + 单卡 T4 上 QueueDepth 244 / TTFT p95 76s 越线，副本 `1 → 3 → 2 → 1`；补跑单信号隔离让 KVCacheUsage 峰值 1.000 越线、独立触发 `1 → 2 → 3`。三条信号各自在真指标上触发过决策（非同一轮同时越线）。n=1，扩出的副本不承接流量，不是端到端弹性 |
 | 全部能力/限制/踩坑 | [docs/STATUS.md](docs/STATUS.md)（唯一可信账本，含"已知不解决的问题"） |
 
-CI 六道门：`docs`（链接有效性）/ `build`（gofmt + vet + 163 用例 + `-race` 数据竞争检测）/ `envtest`（真实 apiserver 的控制循环回归，4 条链路）/ `chart`（helm lint + 双形态渲染 + CRD 逐字节 diff）/ `e2e`（kind 真集群跑通伸缩、自愈、Webhook 负向用例）/ `image`（多架构 + cosign 签名）。
+CI 六道门：`docs`（必需文档 + 图片 + 正文/锚点链接 + 一致性门 + 脚本自测）/ `build`（gofmt + vet + 163 用例 + `-race` 数据竞争检测）/ `envtest`（真实 apiserver 的控制循环回归，4 条链路）/ `chart`（helm lint + 双形态渲染 + CRD 逐字节 diff）/ `e2e`（kind 真集群跑通伸缩、自愈、Webhook 负向用例）/ `image`（多架构 + cosign 签名）。
 
 ## 什么时候该用，什么时候不该用
 
@@ -167,12 +167,12 @@ kubectl get events --field-selector reason=KubeStasisScaleUp
 
 ```bash
 helm upgrade --install kubestasis charts/kubestasis -n kubestasis-system --create-namespace \
-  --set image.repository=ghcr.io/weirong-ui/kubestasis --set image.tag=REPLACE_WITH_RELEASED_TAG \
+  --set image.repository=ghcr.io/weirong-ui/kubestasis \
   --set prometheus.url=http://prometheus.monitoring:9090 \
   --set webhook.enabled=true
 ```
 
-把 `image.tag` 换成已发布的 commit 对应的镜像 tag，不要用 `latest`。省略该参数时 chart 用 `appVersion`，它和 `values.yaml` 里的默认值都指向 GHCR 上真实存在的 commit sha（image job 只推 commit sha 与 `latest`，没有语义化版本 tag）。webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-manager；完整参数表与 kustomize→Helm 迁移注意见 [charts/kubestasis/README.md](charts/kubestasis/README.md) 的「values 参数表」与「注意事项」两节。
+不带 `image.tag` 时 chart 用 `appVersion`，它和 `values.yaml` 里的默认值都指向 GHCR 上真实存在的 commit sha（image job 只推 commit sha 与 `latest`，没有语义化版本 tag）。要换版本就显式 `--set image.tag=<已发布的 commit sha>`，不要用 `latest`。webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-manager；完整参数表与 kustomize→Helm 迁移注意见 [charts/kubestasis/README.md](charts/kubestasis/README.md) 的「values 参数表」与「注意事项」两节。
 伸缩决策自带 Prometheus 指标（`kubestasis_scaling_decisions_total` 等，查询示例见 `deploy/monitoring/recording-rules.yaml`），manager 的 metrics Service 开在 8080。
 
 ## 设计权衡
