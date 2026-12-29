@@ -3,7 +3,11 @@ name: kubestasis
 description: 多信号弹性伸缩 + 分级自愈 + 准入控制的 Kubernetes Operator
 type: application
 version: 0.1.1
-appVersion: "0.1.0"
+# GHCR 的 image job 只推 commit sha 与 latest，没有语义化版本 tag。
+# _helpers.tpl 用 appVersion 给 image.tag 兜底，所以这里必须写真实存在的 tag；
+# 写成 0.1.0 会让默认 helm install 渲染出不存在的镜像并 ImagePullBackOff。
+# 发版时与 values.yaml 的 image.tag 一起更新，hack/doc_consistency.py 会比对两处。
+appVersion: "0ed8c470b2013a7e2fbb77d7ac54b392ac709f0d"
 keywords:
   - kubernetes
   - operator

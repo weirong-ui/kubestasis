@@ -6,7 +6,7 @@
 都是同步滞后，不是造假——但一个主打"文档即唯一可信账本"的项目，账本自己
 对不上就是硬伤。人工核对靠不住（上次就是脚本替换漏了一处），所以做成门。
 
-检查八类：
+检查九类：
 1. 数字：所有"当前时态"的用例数必须等于徽章数字。
    历史流水账（形如 "103 → 113 用例"）豁免——记录演进是正当的。
 2. 现实：仓库里已经存在的东西，文档里不能还说"计划中/未做/未实测"。
@@ -18,6 +18,9 @@
 7. pilot 结果：结果文件存在时，d2a-results 与 STATUS 必须引用它。
 8. 扫描协议：协议存在时，--window / --scope / 完成度闸门 / CI 自测四处都得在；
    结果文件存在时，对外文档必须引用。
+9. 默认镜像 tag 与 values 参数表：Chart.appVersion 与 values.image.tag 必须是同一个
+   40 位 commit sha（GHCR 只推 commit sha、latest 与 cosign .sig，写语义化版本号会
+   导致默认安装拉不到镜像）；参数表里写的键必须真的存在于 values.yaml。
 """
 
 import pathlib
@@ -283,10 +286,68 @@ if SWEEP_DOC.exists():
             if p.exists() and "stabilization-sweep-results" not in p.read_text(encoding="utf-8"):
                 errors.append(f"{doc} 未同步扫描结果（应引用 docs/benchmark/stabilization-sweep-results.md）")
 
+# ---------- 9. Helm 默认镜像 tag 必须真实存在 ----------
+# 起因（2026-12-29 外部评审）：Chart.appVersion 写 0.1.0、values.image.tag 留空，
+# _helpers.tpl 用 default .Chart.AppVersion 兜底，默认渲染出
+# ghcr.io/weirong-ui/kubestasis:0.1.0；GHCR 只有 commit sha、latest 与 cosign 的
+# .sig tag，照 chart README 的最小安装做必然 ImagePullBackOff。离线能判的是
+# "两处默认值是不是同一个 sha"；sha 是否真推到了 GHCR 由发布时核 manifest 确认
+# （0ed8c470... 的 manifest 在 12-29 核过 200），不把联网检查塞进 CI。
+CHART_DOC = ROOT / "charts/kubestasis/Chart.yaml"
+VALUES_DOC = ROOT / "charts/kubestasis/values.yaml"
+SHA_TAG = re.compile(r"^[0-9a-f]{40}$")
+
+if CHART_DOC.exists() and VALUES_DOC.exists():
+    chart_text = CHART_DOC.read_text(encoding="utf-8")
+    values_text = VALUES_DOC.read_text(encoding="utf-8")
+    m_app = re.search(r'^appVersion:\s*"?([^"\s]+)"?\s*$', chart_text, re.MULTILINE)
+    m_tag = re.search(r'^\s*tag:\s*"?([^"\s]*)"?\s*$', values_text, re.MULTILINE)
+    app_ver = m_app.group(1) if m_app else None
+    default = m_tag.group(1) if m_tag else None
+    if app_ver is None:
+        errors.append("charts/kubestasis/Chart.yaml 找不到 appVersion")
+    if default is None or default == "":
+        errors.append("charts/kubestasis/values.yaml 的 image.tag 不应留空（回落值必须是真实 tag）")
+    for label, val in (("Chart.appVersion", app_ver), ("values.yaml image.tag", default)):
+        if val and not SHA_TAG.match(val):
+            errors.append(
+                f"{label} = {val!r}，不是 40 位 commit sha（GHCR 只推 sha 与 latest，语义化版本 tag 不存在）"
+            )
+    if app_ver and default and app_ver != default:
+        errors.append(
+            f"Chart.appVersion ({app_ver}) 与 values.yaml image.tag ({default}) 不一致，"
+            "两处兜底会指向不同镜像"
+        )
+
+# 「values 参数表」节承诺逐项对应 values.yaml，主 README 也指向它。改了 values
+# 忘了改表，读者拿到的默认值就是错的，所以在门里比对键路径。
+CHART_README = ROOT / "charts/kubestasis/README.md"
+if CHART_README.exists() and VALUES_DOC.exists():
+    doc = CHART_README.read_text(encoding="utf-8")
+    if "## values 参数表" not in doc:
+        errors.append("charts/kubestasis/README.md 缺「values 参数表」节（主 README 指向它）")
+    stack: list[str] = []
+    known: set[str] = set()
+    for line in VALUES_DOC.read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("#"):
+            continue
+        m = re.match(r"^(\s*)([A-Za-z][A-Za-z0-9]*):", line)
+        if not m:
+            continue
+        ind = len(m.group(1)) // 2
+        stack = stack[:ind] + [m.group(2)]
+        known.add(".".join(stack))
+    for line in doc.splitlines():
+        m = re.match(r"\|\s*`([^`]+)`\s*\|", line)
+        if m and m.group(1) not in known:
+            errors.append(
+                f"charts/kubestasis/README.md 参数表写了 {m.group(1)!r}，values.yaml 里没有这个键"
+            )
+
 if errors:
     print("文档一致性检查失败：")
     for e in errors:
         print("  -", e)
     sys.exit(1)
 
-print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链、pilot 同步与扫描协议链已核对")
+print(f"文档一致：用例数 {badge}（{len(claims)} 处声明），现实断言 {len(REALITY)} 条，台账日期单调，归档链接可点，版本声明、遥测链、pilot 同步、扫描协议链与默认镜像 tag 已核对")

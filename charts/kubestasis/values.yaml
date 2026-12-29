@@ -4,8 +4,10 @@
 
 image:
   repository: ghcr.io/weirong-ui/kubestasis
-  # 留空则用 Chart.appVersion；本地 kind/docker-desktop 演示可设 kubestasis:p7
-  tag: ""
+  # 默认值必须是 GHCR 上真实存在的 tag：image job 只推 commit sha 与 latest，
+  # 没有 0.1.0 这类语义化版本 tag。留空会回落到 Chart.appVersion（同样是 sha）。
+  # 发版时与 Chart.appVersion 一起更新；本地 kind 演示可设 --set image.tag=p8
+  tag: "0ed8c470b2013a7e2fbb77d7ac54b392ac709f0d"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []

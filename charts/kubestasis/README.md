@@ -11,6 +11,8 @@ kustomize 之外的第二种安装形态。两者装的是同一个控制器，�
 
 ## 安装
 
+默认镜像 tag 是 `Chart.appVersion`，与 `values.yaml` 的 `image.tag` 一致，都指向 GHCR 上真实存在的 commit sha。CI 的 image job 只推 commit sha 与 `latest`，没有 `0.1.0` 这类语义化版本 tag，所以别把 `appVersion` 改回版本号，也别设 `--set image.tag=latest`（准入策略本来就拒 `:latest`）。换版本时两处一起改，`hack/doc_consistency.py` 会比对。
+
 ```bash
 # 最小安装（伸缩引擎休眠，其余能力可用）
 helm install kubestasis ./charts/kubestasis -n kubestasis-system --create-namespace
@@ -28,6 +30,87 @@ helm install kubestasis ./charts/kubestasis -n kubestasis-system --create-namesp
 helm install kubestasis ./charts/kubestasis -n kubestasis-system --create-namespace \
   --set image.repository=kubestasis --set image.tag=p8
 ```
+
+## values 参数表
+
+下表逐项对应 [values.yaml](values.yaml)，默认值就是不带 `--set` 时生效的值。注释里写过的坑一并带过，免得开参数时还要回头翻文件。
+
+### 镜像
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `image.repository` | `ghcr.io/weirong-ui/kubestasis` | 控制器镜像仓库 |
+| `image.tag` | `0ed8c470b2013a7e2fbb77d7ac54b392ac709f0d` | 与 `Chart.appVersion` 一致的 commit sha；GHCR 只推 sha 与 `latest`，没有语义化版本 tag |
+| `image.pullPolicy` | `IfNotPresent` | 本地 kind 演示可设成 `Never` 配 `--set image.repository=kubestasis --set image.tag=p8` |
+| `imagePullSecrets` | `[]` | 私有仓库凭据 |
+
+### 命名与命名空间
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `nameOverride` | `""` | 覆盖 chart 名 |
+| `fullnameOverride` | `""` | 覆盖生成的资源名前缀 |
+| `namespaceOverride` | `""` | 默认装进 release 的命名空间；想固定到 `kubestasis-system` 就设它 |
+
+### 副本与高可用
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `replicaCount` | `1` | manager 副本数 |
+| `leaderElection` | `true` | `replicaCount > 1` 时必须为 `true`，否则多个 manager 争抢同一个 App |
+| `podDisruptionBudget.enabled` | `true` | 仅 `replicaCount > 1` 时生效；不想要就显式设 `false` |
+| `podDisruptionBudget.minAvailable` | `1` | drain 时至少留一个 manager |
+| `serviceAccount.create` | `true` | 是否创建 ServiceAccount |
+| `serviceAccount.name` | `""` | 留空则用 fullname |
+| `serviceAccount.annotations` | `{}` | ServiceAccount 注解 |
+| `rbac.create` | `true` | 是否创建 ClusterRole 与绑定 |
+
+### 伸缩与自愈
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `prometheus.url` | `""` | 留空则伸缩引擎休眠，部署、自愈、webhook 不受影响；指标标签约定 `{app="<App 名>", namespace="<App 命名空间>"}` |
+| `prometheus.window` | `5m` | 指标查询窗口 |
+| `healCooldown` | `3m` | 自愈动作之间的观察期。不要低于 `2m`：CrashLoop 的"删 Pod → 再次 CrashLoop"探测周期约 1–2 分钟，短于它会导致"冷却期内复发才升级"永不触发 |
+
+### 资源与调度
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `resources.requests.cpu` | `50m` | 容器 CPU request |
+| `resources.requests.memory` | `64Mi` | 容器内存 request |
+| `resources.limits.cpu` | `500m` | 容器 CPU limit |
+| `resources.limits.memory` | `256Mi` | 容器内存 limit |
+| `podAnnotations` | `{}` | Pod 注解 |
+| `nodeSelector` | `{}` | 节点选择 |
+| `tolerations` | `[]` | 容忍 |
+| `affinity` | `{}` | 自己设了就完全按自己的来，chart 不再注入软反亲和 |
+
+### 指标
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `metrics.service.enabled` | `true` | 是否创建 metrics Service |
+| `metrics.service.port` | `8080` | `/metrics` 端口 |
+| `metrics.service.annotations` | `{}` | Service 注解 |
+| `metrics.serviceMonitor.enabled` | `false` | 需要集群里已有 Prometheus Operator 的 ServiceMonitor CRD |
+| `metrics.serviceMonitor.interval` | `30s` | 抓取间隔 |
+| `metrics.serviceMonitor.scrapeTimeout` | `10s` | 抓取超时 |
+| `metrics.serviceMonitor.additionalLabels` | `{}` | 追加给 ServiceMonitor 的标签 |
+
+### 准入 Webhook
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `webhook.enabled` | `false` | 打开后创建 webhook Service 与 Mutating/ValidatingWebhookConfiguration |
+| `webhook.failurePolicy` | `Fail` | 控制器不可用时 App 的创建/更新会被拒绝；想更宽容可设 `Ignore`，代价是非法 App 能写进去 |
+| `webhook.timeoutSeconds` | `10` | 准入超时 |
+| `webhook.certManager.enabled` | `false` | `true` 需要集群已装 cert-manager，且 `issuerRef` 指向存在的 issuer |
+| `webhook.certManager.issuerRef.name` | `selfsigned-issuer` | issuer 名 |
+| `webhook.certManager.issuerRef.kind` | `ClusterIssuer` | issuer 类型 |
+| `webhook.certManager.issuerRef.group` | `cert-manager.io` | issuer API group |
+| `webhook.selfSignedCertDays` | `3650` | cert-manager 关闭时自签证书的有效期（天）；升级会重签并触发滚动重启 |
+| `webhook.namespaceSelector.matchExpressions` | `NotIn` `[kube-system, kube-public, kube-node-lease]` | 跳过这些命名空间的 App 准入校验 |
 
 ## 验证
 

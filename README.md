@@ -172,7 +172,7 @@ helm upgrade --install kubestasis charts/kubestasis -n kubestasis-system --creat
   --set webhook.enabled=true
 ```
 
-把 `image.tag` 换成已发布版本或 commit 对应的镜像 tag，不要用 `latest`。省略该参数时 chart 使用 `appVersion`。webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-manager；完整 values 说明与 kustomize→Helm 迁移注意见 [charts/kubestasis/README.md](charts/kubestasis/README.md)。
+把 `image.tag` 换成已发布的 commit 对应的镜像 tag，不要用 `latest`。省略该参数时 chart 用 `appVersion`，它和 `values.yaml` 里的默认值都指向 GHCR 上真实存在的 commit sha（image job 只推 commit sha 与 `latest`，没有语义化版本 tag）。webhook 证书默认用渲染期自签（零外部依赖），也可切 cert-manager；完整参数表与 kustomize→Helm 迁移注意见 [charts/kubestasis/README.md](charts/kubestasis/README.md) 的「values 参数表」与「注意事项」两节。
 伸缩决策自带 Prometheus 指标（`kubestasis_scaling_decisions_total` 等，查询示例见 `deploy/monitoring/recording-rules.yaml`），manager 的 metrics Service 开在 8080。
 
 ## 设计权衡

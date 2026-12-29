@@ -39,6 +39,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{/* image.tag 与 Chart.appVersion 都指向 GHCR 上真实存在的 commit sha。
+     GHCR 不推语义化版本 tag，别把 appVersion 改回 0.1.0 之类的版本号
+     （hack/doc_consistency.py 第 9 类会拦），也别默认 latest。 */}}
 {{- define "kubestasis.image" -}}
 {{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) -}}
 {{- end -}}
